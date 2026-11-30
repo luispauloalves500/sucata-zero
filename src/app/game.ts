@@ -13,7 +13,7 @@ import { makeEnvironment } from '../engine/env';
 import { EventBus } from '../core/events';
 import { newGame, type GameState } from '../game/state';
 import { computeStats, equip as doEquip, unequip as doUnequip, craft as doCraft, upgrade as doUpgrade, dismantle as doDismantle, findPart, grantPart, grantMaterials, type Stats } from '../items/inventory';
-import { ITEMS, SLOTS, type Slot } from '../content/items';
+import { ITEMS, SLOTS, SLOT_LABEL, type Slot } from '../content/items';
 import { ENEMIES } from '../content/enemies';
 import { QUEST_BY_ID } from '../content/quests';
 import { questEvent, questStage, mainQuest, activeQuests, countProgress, type QuestEvent, type QuestUpdate } from '../progression/quests';
@@ -403,6 +403,9 @@ export class Game implements GameCtx {
     for (const sc of u.stageCompleted ?? []) {
       this.events.emit('QUEST_STAGE_COMPLETED', { questId: sc.quest, stageId: sc.stage });
       this.audio.play('terminal', 0.6);
+      // retorno claro de cada etapa (a conclusão da missão já tem faixa própria)
+      const qd = QUEST_BY_ID[sc.quest], sd = qd?.stages.find((x) => x.id === sc.stage);
+      if (sd && !(u.rewards ?? []).some((r) => r.quest === sc.quest)) this.hud.toast(`✔ ${sd.text}`, 'quest');
       this.onStageDone(sc.quest, sc.stage);
     }
     for (const r of u.rewards ?? []) {
@@ -776,10 +779,12 @@ export class Game implements GameCtx {
     this.boss.startIntro();
     this.audio.setMusic('boss1');
     this.hud.banner('O COMPACTADOR', 'Guardião da Prensa Central', 3000);
-    this.say(LINES.bossIntro); this.say(LINES.bossTip);
+    // GDD §17: cenas longas não se repetem — na nova tentativa só um corte curto
+    const retry = this.flag('seen:b01intro'); this.setFlag('seen:b01intro');
+    if (!retry) { this.say(LINES.bossIntro); this.say(LINES.bossTip); }
     const c = this.level.bossCenter;
     this.cam.override = { pos: new THREE.Vector3(c.x + 7, 4.2, c.z - 5), look: new THREE.Vector3(this.boss.pos.x, 3, this.boss.pos.z), blend: 0 };
-    this.cinematic = 2.6;
+    this.cinematic = retry ? 1.0 : 2.6;
   }
   onBossDefeated() {
     this.state.bossFlags['B01'] = true;
@@ -961,6 +966,7 @@ export class Game implements GameCtx {
           this.hud.toast(ITEMS[d.itemId].desc, 'loot');
           this.quest({ type: 'collect', itemId: d.itemId });
           if (d.itemId === 'P11' && this.stats.moveset === 'none') this.hud.toast('Leve a peça até uma bancada para montá-la', 'quest');
+          else if (d.itemId !== 'P11') { const sl = ITEMS[d.itemId].slot; this.hud.toast(`Monte em qualquer terminal • slot ${SLOT_LABEL[sl]}${this.state.equipment[sl] ? ' (compare com a atual)' : ' (vazio!)'}`, 'quest'); }
           this.saveTo('auto');
         }
       }
@@ -1071,7 +1077,12 @@ export class Game implements GameCtx {
   render(dt: number) {
     const P = this.player;
     const realDt = this.frameDt;
-    if (this.mode !== 'pause') P.render(dt, this.mode === 'play' || this.mode === 'dead' ? this.acc * 60 : 1);
+    const alpha = this.mode === 'play' || this.mode === 'dead' ? this.acc * 60 : 1;
+    if (this.mode !== 'pause') {
+      P.render(dt, alpha);
+      for (const e of this.enemies) e.render(dt, alpha);
+      this.boss?.render(dt, alpha);
+    }
     const f = P.forward(), r = new THREE.Vector3(-f.z, 0, f.x);
     const want = new THREE.Vector3(P.pos.x - r.x * 0.9 - f.x * 0.6, P.pos.y + 2.05 + Math.sin(this.time * 2) * 0.12, P.pos.z - r.z * 0.9 - f.z * 0.6);
     this.pixel.pos.lerp(want, 1 - Math.exp(-4 * realDt));

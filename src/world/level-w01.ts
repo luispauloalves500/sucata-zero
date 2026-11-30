@@ -303,7 +303,7 @@ export function buildW01(scene: THREE.Scene, physics: Physics, quality: { propDe
   interact('crate_start', 'crate', 9.7, 2.25, 7.4, 'Abrir contêiner', crateObj(9.7, 2.25, 7.4, Math.PI, mats.yellowPaint), { scrap: 25, memory: 'm1' });
   trigger('r_ledge', 9.7, 3.2, 0, 5, 2, 7);
   trigger('r_exit11', 0, 1.5, 13.6, 5, 3, 2.4);
-  addTerminal('cp_start', 'Câmara de Triagem', -7.5, -4.5, Math.PI / 2, 'none', 'A');
+  addTerminal('cp_start', 'Câmara de Triagem', -7.5, -4.5, Math.PI / 2, 'field', 'A');
 
   // =====================================================================
   // SETOR B — Pátio dos Trilhos (1-2)
@@ -342,7 +342,7 @@ export function buildW01(scene: THREE.Scene, physics: Physics, quality: { propDe
   const belt = (id: string, z: number, dir: number) => {
     const x0 = -21, x1 = 21, top = 0.32;
     B.box(0, 0.12, z, x1 - x0, 0.24, 3.4, mats.dark, { nav: false });
-    for (const dz of [-1.75, 1.75]) B.box(0, 0.25, z + dz, x1 - x0, 0.5, 0.16, mats.hazard, { uv: 1, nav: false });
+    for (const dz of [-1.75, 1.75]) B.box(0, 0.17, z + dz, x1 - x0, 0.34, 0.16, mats.hazard, { uv: 1, nav: false });
     const t = tex.belt.clone(); t.needsUpdate = true; t.repeat.set(1, (x1 - x0) / 2);
     const bm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1 });
     const surf = new THREE.Mesh(new THREE.PlaneGeometry(3.2, x1 - x0), bm);
@@ -394,7 +394,7 @@ export function buildW01(scene: THREE.Scene, physics: Physics, quality: { propDe
   addGate('lift_13_gate', 0, 120, 6.4, 5.0);
   const panel = crateObj(5.8, 0, 117.6, Math.PI, mats.bluePaint);
   interact('lift_13', 'panel', 5.8, 1, 117.6, 'Acionar elevador de carga', panel);
-  addTerminal('term_triage', 'Linha de Triagem', -14, 61.5, 0, 'none', 'C');
+  addTerminal('term_triage', 'Linha de Triagem', -14, 61.5, 0, 'field', 'C');
   lamp(-23, 70, true); lamp(22.5, 84); lamp(-23, 101); lamp(10, 116);
 
   // =====================================================================

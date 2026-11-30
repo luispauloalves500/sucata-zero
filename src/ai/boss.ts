@@ -28,6 +28,8 @@ export class Boss implements Hurtable {
   private plateNode: THREE.Object3D | null; private coreMat: THREE.MeshStandardMaterial | null = null;
   private flash = 0; private mats: THREE.MeshStandardMaterial[] = [];
   addsSpawned = false;
+  /** interpolação de render */
+  private prevPos = new THREE.Vector3(); private prevHeading = Math.PI; private lift = 0; private prevLift = 0;
   onPhase: ((p: number) => void) | null = null;
   onDefeated: (() => void) | null = null;
   onSpawnAdds: (() => void) | null = null;
@@ -36,7 +38,7 @@ export class Boss implements Hurtable {
     const inst = assets.instance('b01');
     this.root = inst.root; this.anim = new Animator(this.root, inst.clips);
     this.pos = new THREE.Vector3(center.x, 0, center.z + 8);
-    this.root.position.copy(this.pos); this.root.rotation.y = this.heading;
+    this.root.position.copy(this.pos); this.root.rotation.y = this.heading; this.prevPos.copy(this.pos);
     this.plateNode = this.root.getObjectByName('plate') ?? null;
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -150,6 +152,7 @@ export class Boss implements Hurtable {
     if (a === 'sweep') this.ctx.events.emit('SAY', { who: 'PÍXEL', text: 'Onda de choque! Pule ou esquive!', dur: 1.6 });
   }
   update(dt: number) {
+    this.prevPos.copy(this.pos); this.prevHeading = this.heading; this.prevLift = this.lift;
     this.t += dt;
     this.flash = Math.max(0, this.flash - dt * 5);
     for (const m of this.mats) {
@@ -193,12 +196,18 @@ export class Boss implements Hurtable {
         if (Math.random() < 0.15) this.ctx.fx.burst('electric', this.lockPoint(new THREE.Vector3()), 2);
         if (this.t >= this.stunDur) { this.setState('walk'); this.anim.play('walk', { loop: true, fade: 0.3 }); this.cd = 0.6; this.chargeCount = 0; }
         break;
-      case 'dead': if (this.t > 3) this.root.position.y = Math.max(-1.5, this.root.position.y - dt * 0.3); if (this.body && this.t > 1) { this.ctx.physics.world.removeRigidBody(this.body); this.body = null; } this.anim.update(dt); return;
+      case 'dead': if (this.t > 3) this.lift = Math.max(-1.5, this.lift - dt * 0.3); if (this.body && this.t > 1) { this.ctx.physics.world.removeRigidBody(this.body); this.body = null; } return;
     }
     // empurra o jogador para fora do corpo
-    this.root.position.set(this.pos.x, this.root.position.y, this.pos.z);
-    this.body?.setNextKinematicTranslation({ x: this.pos.x, y: this.root.position.y + 2.4, z: this.pos.z });
-    this.root.rotation.y = this.heading;
+    this.body?.setNextKinematicTranslation({ x: this.pos.x, y: this.lift + 2.4, z: this.pos.z });
+  }
+  /** visual por quadro, interpolado entre passos físicos */
+  render(dt: number, alpha: number) {
+    const a = Math.min(1, Math.max(0, alpha));
+    this.root.position.lerpVectors(this.prevPos, this.pos, a);
+    this.root.position.y = this.prevLift + (this.lift - this.prevLift) * a;
+    let dh = this.heading - this.prevHeading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    this.root.rotation.y = this.prevHeading + dh * a;
     this.anim.update(dt);
   }
   private atkFrom = new THREE.Vector3();
@@ -268,9 +277,9 @@ export class Boss implements Hurtable {
         const k = clamp(this.t / 0.7, 0, 1);
         const tx = this.atkFrom.x + (this.atkTarget.x - this.atkFrom.x) * k, tz = this.atkFrom.z + (this.atkTarget.z - this.atkFrom.z) * k;
         if (Math.hypot(tx - this.center.x, tz - this.center.z) < this.arenaR - this.radius - 0.5) { this.pos.x = tx; this.pos.z = tz; }
-        this.root.position.y = Math.sin(k * Math.PI) * 3.5;
+        this.lift = Math.sin(k * Math.PI) * 3.5;
         if (k >= 1 && !this.hitDone) {
-          this.hitDone = true; this.root.position.y = 0;
+          this.hitDone = true; this.lift = 0;
           this.hitPlayer(this.pos.x, this.pos.z, 4.2);
           this.ctx.audio.play('stomp'); this.ctx.audio.play('explode', 0.5); this.ctx.shake(1);
           this.ctx.fx.burst('dust', new THREE.Vector3(this.pos.x, 0.3, this.pos.z), 50); this.ctx.fx.burst('debris', new THREE.Vector3(this.pos.x, 0.5, this.pos.z), 20);
@@ -278,6 +287,6 @@ export class Boss implements Hurtable {
         break;
       }
     }
-    if (this.t >= s.active) { this.setState('recover'); this.root.position.y = 0; this.anim.play('idle', { loop: true, fade: 0.4 }); }
+    if (this.t >= s.active) { this.setState('recover'); this.lift = 0; this.anim.play('idle', { loop: true, fade: 0.4 }); }
   }
 }

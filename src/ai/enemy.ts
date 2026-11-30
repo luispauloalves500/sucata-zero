@@ -27,6 +27,8 @@ export class Enemy implements Hurtable {
   lastHitT = -10;
   awareness = 0;
   private strafeDir = Math.random() < 0.5 ? 1 : -1; private strafeT = 0;
+  /** interpolação de render (posição/rumo do passo físico anterior) */
+  prevPos = new THREE.Vector3(); prevHeading = 0; private sink = 0; private animDt = 0;
 
   constructor(private ctx: GameCtx, assets: Assets, public def: EnemyDef, public spawn: SpawnDef, private onDeath: (e: Enemy) => void) {
     this.id = `${spawn.id}#${++uid}`;
@@ -37,7 +39,7 @@ export class Enemy implements Hurtable {
     this.home = this.pos.clone();
     this.hp = def.hp; this.stab = def.stability;
     this.heading = Math.random() * Math.PI * 2;
-    this.root.position.copy(this.pos);
+    this.root.position.copy(this.pos); this.prevPos.copy(this.pos); this.prevHeading = this.heading;
     // materiais próprios para piscar ao levar dano
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -157,6 +159,7 @@ export class Enemy implements Hurtable {
   }
 
   update(dt: number) {
+    this.prevPos.copy(this.pos); this.prevHeading = this.heading;
     this.t += dt;
     this.flash = Math.max(0, this.flash - dt * 5);
     for (const m of this.emissive) {
@@ -166,9 +169,8 @@ export class Enemy implements Hurtable {
     }
     if (this.state === 'dead') {
       this.deadT += dt;
-      if (this.deadT > 2.2) this.root.position.y -= dt * 0.8;
+      if (this.deadT > 2.2) this.sink += dt * 0.8;
       if (this.deadT > 4) { this.removed = true; this.ctx.scene.remove(this.root); }
-      this.anim.update(dt);
       return;
     }
     const p = this.ctx.player;
@@ -243,10 +245,16 @@ export class Enemy implements Hurtable {
     if (this.groundT <= 0) { this.groundT = 0.15; const h = this.ctx.physics.rayStatic(this.pos.x, this.pos.y + 1.5, this.pos.z, 0, -1, 0, 4); this.groundY = h === null ? 0 : this.pos.y + 1.5 - h; }
     if (!(this.state === 'attack' && this.atk?.kind === 'leap')) this.pos.y += (this.groundY - this.pos.y) * Math.min(1, dt * 12);
     if (def.flying) this.hover = 0;
-    this.root.position.copy(this.pos);
-    this.root.rotation.y = this.heading;
     this.root.visible = dist < 55;
-    if (this.root.visible) this.anim.update(dt);
+  }
+  /** visual por quadro: interpola entre os dois últimos passos físicos (sem tremor a 144 Hz/30 Hz) */
+  render(dt: number, alpha: number) {
+    const a = Math.min(1, Math.max(0, alpha));
+    this.root.position.lerpVectors(this.prevPos, this.pos, a);
+    this.root.position.y -= this.sink;
+    let dh = this.heading - this.prevHeading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    this.root.rotation.y = this.prevHeading + dh * a;
+    if (this.root.visible || !this.alive) this.anim.update(dt + this.animDt), this.animDt = 0; else this.animDt = Math.min(0.5, this.animDt + dt);
   }
   private callFriends() {
     // Patrulheiro alerta outros num raio de 12 m

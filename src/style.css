@@ -41,6 +41,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .hud-obj .t { font-size: .78em; letter-spacing: .2em; text-transform: uppercase; color: var(--amber); font-weight: 700; }
 .hud-obj .x { font-size: 1.12em; font-weight: 700; margin-top: 2px; }
 .hud-obj .x::before { content: "▸ "; color: var(--amber); }
+.hud-obj.pulse .x { animation: objPulse 1.6s ease-out; }
+@keyframes objPulse { 0% { color: var(--amber); transform: translateX(-10px); text-shadow: 0 0 14px var(--amber); } 30% { transform: none; } 100% { color: inherit; } }
 .hud-obj .s { white-space: pre-line; font-size: .82em; color: var(--muted); margin-top: 6px; }
 .hud-way { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .hud-way .arrow { position: absolute; left: -11px; top: -26px; width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 16px solid var(--amber); filter: drop-shadow(0 0 6px rgba(255,166,43,.8)); }

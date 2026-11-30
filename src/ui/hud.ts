@@ -92,7 +92,12 @@ export class Hud {
     // objetivo
     const o = this.el['hud-obj'];
     this.set('objd', o, 'display', f.objective ? '' : 'none');
-    if (f.objective) { this.set('objt', $(o, '.t'), 'text', f.objective.title); this.set('objx', $(o, '.x'), 'text', f.objective.text); this.set('objs', $(o, '.s'), 'text', f.objective.side ?? ''); }
+    if (f.objective) {
+      const prev = this.cache.get('objx');
+      this.set('objt', $(o, '.t'), 'text', f.objective.title); this.set('objx', $(o, '.x'), 'text', f.objective.text); this.set('objs', $(o, '.s'), 'text', f.objective.side ?? '');
+      // novo objetivo: pulso âmbar para chamar o olhar sem interromper
+      if (prev !== undefined && prev !== f.objective.text && f.objective.text) { o.classList.remove('pulse'); void o.offsetWidth; o.classList.add('pulse'); }
+    }
     // marcador de objetivo
     const w = this.el['hud-way'];
     this.set('wd', w, 'display', f.waypoint ? '' : 'none');
