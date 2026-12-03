@@ -473,6 +473,7 @@ export function buildW02(scene: THREE.Scene, physics: Physics, quality: { propDe
   for (let z = 542; z < 566; z += 6) lamp(-7, z, z === 548, 1);
   trigger('r_arena25', 0, 1.5, 492, 14, 3, 3);
   trigger('r_swamp', 0, 1.5, 556, 14, 3, 4);
+  trigger('r_w3', 0, 1.5, 584, 14, 3, 4);
   markers.set('boss', new THREE.Vector3(bc.x, 0, bc.z));
 
   // luzes dos postes e ambientação final

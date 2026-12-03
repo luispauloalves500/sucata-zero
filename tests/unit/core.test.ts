@@ -215,7 +215,7 @@ describe('Episódio 2 — Cidade Morta', () => {
   it('conteúdo do Episódio 2 é coerente (peças, missões, ability)', () => {
     for (const id of ['P04', 'P09', 'P13', 'P14', 'P19', 'P20']) expect(ITEMS[id], id).toBeDefined();
     expect(ITEMS['P04'].abilities).toContain('echo'); expect(ITEMS['P09'].abilities).toContain('arc');
-    expect(QUESTS.filter((q) => q.id.startsWith('2-')).length).toBe(5);
+    expect(QUESTS.filter((q) => q.id.startsWith('2-')).length).toBe(6);
     for (const q of QUESTS) for (const u of q.unlocks) expect(QUESTS.some((x) => x.id === u), u).toBe(true);
   });
 });

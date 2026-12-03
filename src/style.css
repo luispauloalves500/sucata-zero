@@ -15,6 +15,13 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 
 /* ================= HUD ================= */
 #hud { position: absolute; inset: 0; pointer-events: none; font-size: calc(16px * var(--hud-scale)); }
+.hud-tox { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(120,255,60,0) 40%, rgba(110,220,40,0.55) 100%); mix-blend-mode: screen; transition: opacity .2s; }
+.bar.expo { height: .8em; width: 85%; margin-top: 3px; display: none; }
+.bar.expo .fill { background: linear-gradient(180deg, #d8ff7a, #6fcb1c); }
+.bar.expo.high .fill { background: linear-gradient(180deg, #ffe45a, #d99a12); }
+.bar.expo.crit .fill { background: linear-gradient(180deg, #ff7a5a, #d9301c); animation: expoPulse .5s infinite alternate; }
+.bar.expo span { font-size: .62em; letter-spacing: .08em; }
+@keyframes expoPulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
 .hud-vignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(190, 20, 10, 0.75) 100%); transition: opacity .1s; }
 .hud-tl { position: absolute; left: calc(18px + var(--safe-l)); top: calc(16px + var(--safe-t)); display: flex; gap: 10px; align-items: flex-start; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
 .hud-lvl { width: 3.1em; height: 3.1em; border-radius: 50%; border: 2px solid var(--amber); background: rgba(20,16,12,.8); display: grid; place-items: center; position: relative; }

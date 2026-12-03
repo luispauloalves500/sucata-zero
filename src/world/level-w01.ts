@@ -6,13 +6,14 @@ import { makeTextures, type TexSet } from './textures';
 import { Gate, Plate, Conveyor, Press, Column } from './dynamic';
 import { rng } from '../core/math';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Zone } from './hazards';
 import { dressW01, type Dressing } from './dressing';
 
-export type InteractKind = 'terminal' | 'crate' | 'conductor' | 'panel' | 'cage' | 'tool' | 'memory' | 'lever' | 'anchor' | 'cache' | 'pickup' | 'ep2';
+export type InteractKind = 'terminal' | 'crate' | 'conductor' | 'panel' | 'cage' | 'tool' | 'memory' | 'lever' | 'anchor' | 'cache' | 'pickup' | 'ep2' | 'ep3';
 export interface Interactable { id: string; kind: InteractKind; pos: THREE.Vector3; label: string; obj?: THREE.Object3D; used: boolean; radius: number; hidden?: boolean; data?: any }
 export interface Trigger { id: string; box: AABB; inside: boolean }
 export interface SpawnDef { id: string; def: string; x: number; z: number; y?: number; patrol?: [number, number][]; sector: string; questTag?: string; when?: string; group?: string; /** retângulo [x0,z0,x1,z1] onde o inimigo anda livre (telhados) */ bounds?: [number, number, number, number]; hp?: number; noCall?: boolean }
-export interface Sector { id: string; name: string; minZ: number; maxZ: number; music: 'exploration' | 'hub' }
+export interface Sector { id: string; name: string; minZ: number; maxZ: number; music: 'exploration' | 'hub' | 'swamp' | 'greenhouse' }
 export interface TerminalDef { id: string; name: string; pos: THREE.Vector3; respawn: THREE.Vector3; workshop: 'none' | 'field' | 'full'; sector: string }
 
 export interface Level {
@@ -27,6 +28,8 @@ export interface Level {
   dressing: Dressing;
   /** nome exibido na faixa de setor e objetos de cena que pertencem a este mundo */
   title?: string; objects?: THREE.Object3D[]; fog?: { color: number; near: number; far: number }; spawnPoint?: THREE.Vector3;
+  /** Mundo 3: zonas de perigo ambiental e objetos animados pelo Ep3 */
+  zones?: Zone[]; ext?: Record<string, any>;
 }
 
 export function buildW01(scene: THREE.Scene, physics: Physics, quality: { propDensity: number; shadows: boolean; shadowSize: number; drawDistance: number }): Level {

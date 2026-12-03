@@ -22,6 +22,7 @@ import { DIFFICULTY } from '../combat/damage';
 import { SaveStore, SLOT_IDS, parseImport, type SaveSlot } from '../persistence/save';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { Ep2 } from './ep2';
+import { Ep3 } from './ep3';
 import { Hazards } from '../world/hazards';
 import type { BossLike } from '../ai/boss2';
 import { buildW01, type Level, type Interactable, type SpawnDef } from '../world/level-w01';
@@ -49,8 +50,11 @@ export class Game implements GameCtx {
   renderer!: Renderer; assets = new Assets(); touch!: TouchControls; hud!: Hud; screens!: Screens; saves = SaveStore.create();
   player!: Player; enemies: Enemy[] = []; boss: BossLike | null = null; loot!: Loot;
   /** mundo ativo (1 = Ferro-Velho 09, 2 = Cidade Morta) e os níveis já construídos */
-  world: 1 | 2 = 1; levels: { 1?: Level; 2?: Level } = {};
+  world: 1 | 2 | 3 = 1; levels: { 1?: Level; 2?: Level; 3?: Level } = {};
   ep2 = new Ep2(this);
+  ep3 = new Ep3(this);
+  /** regras do mundo atual (2 ou 3) */
+  get epw(): Ep2 | Ep3 { return this.world === 3 ? this.ep3 : this.ep2; }
   hazards = new Hazards(this);
   pixel!: { root: THREE.Object3D; anim: Animator; pos: THREE.Vector3 }; ferro!: { root: THREE.Object3D; anim: Animator };
   attackTokens = new Set<string>();
@@ -170,7 +174,7 @@ export class Game implements GameCtx {
   }
 
   // ------------------------------------------------------------------ GameCtx
-  targets(): Hurtable[] { const t: Hurtable[] = this.enemies.filter((e) => e.alive); if (this.boss?.alive && this.boss.state !== 'dormant') { t.push(this.boss); t.push(...this.boss.extraTargets()); } return t; }
+  targets(): Hurtable[] { const t: Hurtable[] = this.enemies.filter((e) => e.alive); if (this.boss?.alive && this.boss.state !== 'dormant') { t.push(this.boss); t.push(...this.boss.extraTargets()); } if (this.world === 3) t.push(...this.ep3.extraTargets()); return t; }
   hitstop(s: number) { this.hitstopT = Math.max(this.hitstopT, s); }
   shake(v: number) { this.cam.addShake(this.settings.reduceFlashes ? v * 0.5 : v); }
   damageNumber(pos: THREE.Vector3, amount: number, crit: boolean, color?: string) {
@@ -290,8 +294,8 @@ export class Game implements GameCtx {
   /** reconstrói o mundo a partir do estado (novo jogo, carregar) */
   startFromState(s: GameState, fresh = false) {
     this.state = s;
-    this.ep2.migrate();
-    this.ep2.setWorld(s.flags['world2'] ? 2 : 1);
+    this.ep2.migrate(); this.ep3.migrate();
+    this.ep2.setWorld(s.flags['world3'] ? 3 : s.flags['world2'] ? 2 : 1);
     this.applyDifficulty();
     this.cam.override = null;
     this.clearEnemies(); this.loot.clearAll();
@@ -327,7 +331,7 @@ export class Game implements GameCtx {
     this.audio.setMusic(this.sectorMusic());
   }
   restorePendingDrops() {
-    if (this.world === 2) { this.ep2.restoreDrops(); return; }
+    if (this.world >= 2) { this.epw.restoreDrops(); return; }
     const s = this.state;
     const q12 = s.quests['1-2'];
     if (q12?.state === 'active' && q12.stage === 2 && !s.granted.includes('drop:e02q:P11')) this.loot.spawnPart('P11', 'drop:e02q:P11', new THREE.Vector3(-4, 0, 34));
@@ -338,7 +342,7 @@ export class Game implements GameCtx {
     if (this.flag('used:cache_p18') && !s.granted.includes('cache:cache_p18:P18')) this.loot.spawnPart('P18', 'cache:cache_p18:P18', new THREE.Vector3(19.5, 2.6, 93));
   }
   applyWorldFlags() {
-    if (this.world === 2) { this.ep2.applyFlags(); return; }
+    if (this.world >= 2) { this.epw.applyFlags(); return; }
     const L = this.level, s = this.state;
     const q = (id: string) => s.quests[id];
     L.gates.get('gate_a')!.setOpen(this.flag('used:crate_start') || q('1-1')?.state === 'complete', true);
@@ -440,7 +444,7 @@ export class Game implements GameCtx {
   }
   onStageDone(q: string, st: string) {
     const key = q + ':' + st; if (this.stageHooksRan.has(key)) return; this.stageHooksRan.add(key);
-    if (this.world === 2) { this.ep2.onStageDone(q, st); return; }
+    if (this.world >= 2) { this.epw.onStageDone(q, st); return; }
     if (q === '1-1' && st === 'open') { this.level.gates.get('gate_a')!.setOpen(true); this.audio.play('gate'); }
     if (q === '1-2' && st === 'find') { this.say(LINES.yard, 'yard'); this.say(LINES.yardTip, 'yardTip'); this.spawnSector('B', true); }
     if (q === '1-2' && st === 'loot') this.say(LINES.drop, 'drop');
@@ -452,7 +456,8 @@ export class Game implements GameCtx {
   }
   onQuestDone(q: string) {
     if (q === '1-6') { setTimeout(() => this.ep2.begin(), 1800); return; }
-    if (this.world === 2) { this.ep2.onQuestDone(q); return; }
+    if (q === '2-6') { setTimeout(() => this.ep3.begin(), 1500); return; }
+    if (this.world >= 2) { this.epw.onQuestDone(q); return; }
     if (q === '1-4') { this.level.gates.get('gate_boss')!.setOpen(true); this.audio.play('gate'); this.say(LINES.ferroTools, 'ferroTools'); this.say(LINES.bossDoor, 'bossDoor'); for (const it of this.level.interactables) this.applyInteractVisual(it, false); }
     if (q === '1-5') setTimeout(() => this.showEnding(), 2600);
   }
@@ -522,7 +527,7 @@ export class Game implements GameCtx {
   interactables(): Interactable[] {
     return this.level.interactables.filter((it) => {
       if (it.used && it.kind !== 'terminal') return false;
-      if (this.world === 2 && it.hidden && !this.ep2.canSee(it)) return false;
+      if (this.world >= 2 && it.hidden && !this.epw.canSee(it)) return false;
       if (this.world === 2 && it.data?.type === 'signal' && !this.ep2.canSee(it)) return false;
       if (it.kind === 'tool' && this.state.quests['S01']?.state !== 'active') return false;
       if (it.kind === 'lever' && this.state.quests['S02']?.state !== 'active') return false;
@@ -549,6 +554,7 @@ export class Game implements GameCtx {
     switch (it.kind) {
       case 'terminal': this.useTerminal(it); return;
       case 'ep2': this.ep2.interact(it); return;
+      case 'ep3': this.ep3.interact(it); return;
       case 'crate': case 'cache': {
         this.player.playInteract(0.7);
         use(); this.audio.play('pickup'); this.fx.burst('sparks', it.pos.clone().setY(it.pos.y + 0.8), 10);
@@ -702,7 +708,7 @@ export class Game implements GameCtx {
     this.updateSector(true);
   }
   spawnAllowed(sp: SpawnDef): boolean {
-    if (this.world === 2) return this.ep2.spawnAllowed(sp);
+    if (this.world >= 2) return this.epw.spawnAllowed(sp);
     const s = this.state;
     if (sp.group) return false;
     if (sp.questTag && this.flag('killed:' + sp.id)) return false;
@@ -783,7 +789,7 @@ export class Game implements GameCtx {
 
   // ------------------------------------------------------------------ chefe
   setupBoss() {
-    if (this.world === 2) { this.ep2.setupBoss(); return; }
+    if (this.world >= 2) { this.epw.setupBoss(); return; }
     if (this.boss) { this.boss.dispose(); this.boss = null; }
     for (const c of this.level.columns) c.restore();
     this.bossFight = false;
@@ -829,7 +835,7 @@ export class Game implements GameCtx {
     this.hud.banner('AMEAÇA NEUTRALIZADA', 'O COMPACTADOR', 3200);
   }
   resetBoss() {
-    if (this.world === 2) { this.ep2.resetBoss(); return; }
+    if (this.world >= 2) { this.epw.resetBoss(); return; }
     for (const e of this.enemies.filter((x) => x.spawn.group === 'boss_adds')) this.scene.remove(e.root);
     this.enemies = this.enemies.filter((x) => x.spawn.group !== 'boss_adds');
     this.level.gates.get('gate_arena_in')!.setOpen(true, true);
@@ -879,7 +885,7 @@ export class Game implements GameCtx {
   }
   respawn() {
     const s = this.state;
-    if (this.world === 1) this.resetArena(); else this.ep2.onRespawn();
+    if (this.world === 1) this.resetArena(); else this.epw.onRespawn();
     if (this.boss && this.boss.alive && (this.bossFight || this.boss.state !== 'dormant')) this.resetBoss();
     this.killedSession.clear();
     this.clearEnemies();
@@ -938,7 +944,7 @@ export class Game implements GameCtx {
     this.input.clearAll();
     this.audio.setMusic(this.bossFight ? (this.boss?.phase === 3 ? 'boss3' : this.boss?.phase === 2 ? 'boss2' : 'boss1') : this.arena.active ? 'combat' : this.sectorMusic());
   }
-  sectorMusic() { return (this.level.sectors.find((x) => x.id === this.sector)?.music ?? 'exploration') as 'exploration' | 'hub'; }
+  sectorMusic() { return (this.level.sectors.find((x) => x.id === this.sector)?.music ?? 'exploration') as 'exploration' | 'hub' | 'swamp' | 'greenhouse'; }
 
   // ------------------------------------------------------------------ setores e gatilhos
   updateSector(force = false) {
@@ -954,7 +960,7 @@ export class Game implements GameCtx {
         this.hud.banner(sec.name.toUpperCase(), this.level.title ?? 'Ferro-Velho 09', 2200);
         if (!this.bossFight && !this.arena.active) this.audio.setMusic(sec.music);
         if (this.world === 1 && sec.id === 'C') this.say(LINES.triage, 'triage');
-        if (this.world === 2) this.ep2.onSector(sec.id);
+        if (this.world >= 2) this.epw.onSector(sec.id);
       }
     }
   }
@@ -967,7 +973,7 @@ export class Game implements GameCtx {
         this.events.emit('REACH', { id: t.id });
         this.quest({ type: 'reach', id: t.id });
         if (t.id === 'arena14' && questStage(this.state, '1-4')?.id === 'arena') this.startArena();
-        if (this.world === 2) this.ep2.onTrigger(t.id);
+        if (this.world >= 2) this.epw.onTrigger(t.id);
       }
       t.inside = inside;
     }
@@ -1057,7 +1063,8 @@ export class Game implements GameCtx {
     this.enemies = this.enemies.filter((e) => !e.removed);
     this.boss?.update(dt);
     this.updateArena(dt);
-    if (this.world === 2 && this.mode === 'play') this.ep2.update(dt);
+    if (this.world >= 2 && this.mode === 'play') this.epw.update(dt);
+    this.hazards.update(dt);
     this.physics.step();
     if (this.cinematic > 0) { this.cinematic -= dt; if (this.cinematic <= 0) this.cam.override = null; }
     const lt = P.lockTarget;
@@ -1162,7 +1169,7 @@ export class Game implements GameCtx {
   alarmOn = false;
   waypointPos(key: string): THREE.Vector3 | null {
     const p = this.player.pos;
-    if (this.world === 2) { const r = this.ep2.waypoint(key); if (r !== undefined) return r; }
+    if (this.world >= 2) { const r = this.epw.waypoint(key); if (r !== undefined) return r; }
     if (key === 'drop') return this.loot.drops.find((d) => !/P03|P18|P13|P14|P20/.test(d.grantId))?.pos ?? null;
     if (key === 'e02_quest') return this.enemies.find((e) => e.spawn.questTag === 'e02_quest' && e.alive)?.pos ?? this.level.markers.get('r_yard') ?? null;
     if (key === 'boss') return this.boss?.pos ?? this.level.bossCenter;
@@ -1242,6 +1249,8 @@ export class Game implements GameCtx {
       waypoint, sideWaypoint, lock, bars, boss: b, prompt: it && !touch ? { key: pk, label: it.label } : null,
       ability: this.stats.abilities.has('winch') ? { name: 'Guincho', cd: P.abilityCd / 3, ready: P.abilityCd <= 0 } : this.stats.abilities.has('arc') ? { name: 'Descarga', cd: P.abilityCd / 5, ready: P.abilityCd <= 0 } : null,
       echo: this.stats.abilities.has('echo') ? { name: 'ECHO', cd: Math.min(1, this.ep2.echoCd / 18), ready: this.ep2.echoCd <= 0, active: this.ep2.echoT > 0 } : null,
+      expo: this.world === 3 ? this.hazards.exposure / 100 : null,
+      protect: this.world === 3 ? (this.hazards.protection() <= 0.15 ? 'ÂMBAR' : this.hazards.protection() <= 0.5 ? 'proteção parcial' : '') : undefined,
       hurt: P.hurtFlash * (this.settings.reduceFlashes ? 0.4 : 0.8), lowHp: P.hp / this.stats.hpMax < 0.25 && P.alive, fps: this.fpsAcc.txt, touch,
     }, dt);
   }
@@ -1296,6 +1305,14 @@ export class Game implements GameCtx {
       killGenerators: () => { for (const t of g.boss?.extraTargets() ?? []) t.receiveHit({ amount: 9999, crit: false, stagger: 0, dir: new THREE.Vector3(0, 0, 1), heavy: true, from: g.player.pos.clone(), attackId: 'test' }); },
       ep2: () => ({ echoT: g.ep2.echoT, echoCd: g.ep2.echoCd, upload: g.ep2.upload ? { t: g.ep2.upload.t, pct: g.ep2.upload.pct } : null }),
       completeEp1: () => { for (const id of ['1-1', '1-2', '1-3', '1-4', '1-5', 'S01', 'S02']) g.state.quests[id] = { state: 'complete', stage: QUEST_BY_ID[id].stages.length - 1 } as any; g.state.quests['1-6'] = { state: 'active', stage: 0 }; g.state.bossFlags['B01'] = true; },
+      completeEp2: () => {
+        for (const id of ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', 'S01', 'S02', '2-1', '2-2', '2-3', '2-4', '2-5', 'S03', 'S04']) if (QUEST_BY_ID[id]) g.state.quests[id] = { state: 'complete', stage: QUEST_BY_ID[id].stages.length - 1 } as any;
+        g.state.quests['2-6'] = { state: 'active', stage: 0 }; g.state.bossFlags['B01'] = true; g.state.bossFlags['B02'] = true; g.state.flags['world2'] = true;
+        g.state.checkpointId = 'term_w2a'; g.state.player.level = Math.max(g.state.player.level, 8);
+      },
+      reload: () => { g.screens.clear(); g.mode = 'play'; g.startFromState(g.state); },
+      ep3: () => ({ nests: g.ep3.nests.map((n) => ({ id: n.id, alive: n.alive, hp: n.hp, x: n.pos.x, y: n.pos.y, z: n.pos.z })), exposure: g.hazards.exposure, zone: g.hazards.inZone, peak: g.hazards.peak, env: (g.player as any).envSpeed }),
+      resetPeak: () => { g.hazards.peak = 0; },
       givePart: (id: string) => grantPart(g.state, id, 'test:' + id),
       hidden: () => g.level.interactables.filter((i) => i.hidden).map((i) => ({ id: i.id, vis: i.obj?.visible, rev: !!g.state.flags['rev:' + i.id] })),
     };

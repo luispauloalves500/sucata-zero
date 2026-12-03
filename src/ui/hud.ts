@@ -11,7 +11,7 @@ export interface HudFrame {
   prompt: { key: string; label: string } | null;
   ability: { name: string; cd: number; ready: boolean } | null;
   echo?: { name: string; cd: number; ready: boolean; active: boolean } | null;
-  hurt: number; lowHp: boolean; fps?: string; touch: boolean;
+  hurt: number; lowHp: boolean; /** exposição tóxica 0–1 (null fora do pântano) */ expo?: number | null; protect?: string; fps?: string; touch: boolean;
 }
 const $ = <T extends HTMLElement>(root: ParentNode, s: string) => root.querySelector(s) as T;
 
@@ -32,11 +32,13 @@ export class Hud {
     this.root.id = 'hud';
     this.root.innerHTML = `
       <div class="hud-vignette"></div>
+      <div class="hud-tox"></div>
       <div class="hud-tl">
         <div class="hud-lvl"><span class="lv">1</span><div class="xp"><i></i></div></div>
         <div class="bars">
           <div class="bar hp"><i class="lag"></i><i class="fill"></i><span></span></div>
           <div class="bar en"><i class="fill"></i><span></span></div>
+          <div class="bar expo"><i class="fill"></i><span>EXPOSIÇÃO</span></div>
           <div class="mini"><div class="bar heat"><i class="fill"></i></div><div class="bar stab"><i class="fill"></i></div></div>
         </div>
       </div>
@@ -56,7 +58,7 @@ export class Hud {
       <div class="hud-banner"><div class="a"></div><div class="b"></div></div>
       <div class="hud-fps"></div>`;
     parent.appendChild(this.root);
-    for (const k of ['hud-tl', 'hud-obj', 'hud-way', 'hud-lock', 'hud-boss', 'hud-prompt', 'hud-ability', 'hud-echo', 'hud-bars', 'hud-banner', 'hud-fps', 'hud-vignette']) this.el[k] = $(this.root, '.' + k);
+    for (const k of ['hud-tl', 'hud-obj', 'hud-way', 'hud-lock', 'hud-boss', 'hud-prompt', 'hud-ability', 'hud-echo', 'hud-bars', 'hud-banner', 'hud-fps', 'hud-vignette', 'hud-tox']) this.el[k] = $(this.root, '.' + k);
     this.dmgLayer = $(this.root, '.hud-dmg'); this.toastBox = $(this.root, '.hud-toasts'); this.sayBox = $(this.root, '.hud-say');
   }
   private set(key: string, el: HTMLElement, prop: 'text' | 'width' | 'display' | 'transform' | 'cls' | 'opacity' | 'left' | 'top', v: string) {
@@ -91,6 +93,15 @@ export class Hud {
     this.set('alloy', $(r, '.m-alloy b'), 'text', String(f.alloy));
     this.set('cells', $(r, '.m-cells b'), 'text', String(f.cells));
     this.set('vig', this.el['hud-vignette'], 'opacity', Math.min(1, f.hurt + (f.lowHp ? 0.35 + Math.sin(performance.now() / 300) * 0.1 : 0)).toFixed(2));
+    // exposição tóxica (Mundo 3)
+    const ex = f.expo ?? null;
+    this.set('exd', $(r, '.bar.expo'), 'display', ex === null ? 'none' : 'block');
+    if (ex !== null) {
+      this.set('exw', $(r, '.bar.expo .fill'), 'width', (ex * 100).toFixed(1) + '%');
+      this.set('exc', $(r, '.bar.expo'), 'cls', 'bar expo' + (ex > 0.75 ? ' crit' : ex > 0.4 ? ' high' : ''));
+      this.set('ext', $(r, '.bar.expo span'), 'text', `EXPOSIÇÃO ${Math.round(ex * 100)}%${f.protect ? ' • ' + f.protect : ''}`);
+    }
+    this.set('tox', this.el['hud-tox'], 'opacity', ex === null ? '0' : Math.min(0.85, ex * 0.9).toFixed(2));
     // objetivo
     const o = this.el['hud-obj'];
     this.set('objd', o, 'display', f.objective ? '' : 'none');

@@ -30,20 +30,23 @@ export class Ep2 {
   get active() { return this.g.world === 2; }
 
   // ------------------------------------------------------------------ troca de mundo
-  setWorld(n: 1 | 2) {
+  setWorld(n: 1 | 2 | 3) {
     const g = this.g;
     if (n === 2 && !g.levels[2]) {
       const prof = g.renderer.profile;
       g.levels[2] = buildW02(g.scene, g.physics, { propDensity: prof.propDensity, shadows: prof.shadows, shadowSize: prof.shadowSize, drawDistance: prof.drawDistance });
       for (const l of g.levels[2]!.lights) l.visible = false;
     }
+    if (n === 3) g.ep3.ensureBuilt();
     g.world = n; g.level = g.levels[n]!;
-    for (const k of [1, 2] as const) {
+    for (const k of [1, 2, 3] as const) {
       const L = g.levels[k]; if (!L) continue;
       const on = k === n;
       L.sun.visible = on; L.hemi.visible = on; for (const l of L.lights) l.visible = on;
-      const sky = g.scene.getObjectByName(k === 1 ? 'sky' : 'sky2'); if (sky) sky.visible = on;
+      const sky = g.scene.getObjectByName(k === 1 ? 'sky' : k === 2 ? 'sky2' : 'sky3'); if (sky) sky.visible = on;
     }
+    g.hazards.active = n === 3;
+    if (n === 3) g.hazards.setStatic(g.level.zones ?? []); else { g.hazards.setStatic([]); g.hazards.reset(); }
     const f = g.level.fog!;
     g.scene.fog = new THREE.Fog(f.color, f.near, f.far);
     g.scene.background = new THREE.Color(f.color);
@@ -97,7 +100,7 @@ export class Ep2 {
     this.setBar(g.flag('upload_done') ? 1 : 0);
   }
   private revealed(it: Interactable) { return !it.hidden || this.g.flag('rev:' + it.id); }
-  private syncVisual(it: Interactable) {
+  syncVisual(it: Interactable) {
     const o = it.obj; if (!o) return;
     if (it.kind === 'memory') { o.visible = !it.used; return; }
     if (it.hidden) o.visible = it.used || this.revealed(it);
@@ -296,19 +299,23 @@ export class Ep2 {
   }
 
   // ------------------------------------------------------------------ laço
+  /** relógio e varredura do Radar ECHO (compartilhado com o Mundo 3) */
+  tickEcho(dt: number) {
+    const g = this.g, L = g.level, p = g.player.pos;
+    this.echoT = Math.max(0, this.echoT - dt); this.echoCd = Math.max(0, this.echoCd - dt);
+    if (this.echoT <= 0) return;
+    for (const it of L.interactables) {
+      if (!it.hidden || it.used || g.flag('rev:' + it.id)) continue;
+      if (Math.hypot(it.pos.x - p.x, it.pos.z - p.z) > ECHO_RANGE) continue;
+      g.setFlag('rev:' + it.id); this.syncVisual(it);
+      g.audio.play('part', 0.6); g.fx.burst('electric', it.pos.clone().setY(it.pos.y + 1.2), 24);
+      g.hud.toast(it.data?.type === 'signal' ? 'Transmissor detectado!' : 'Caixa lacrada detectada!', 'loot');
+    }
+  }
   update(dt: number) {
     const g = this.g, L = g.level, P = g.player, p = P.pos;
-    this.echoT = Math.max(0, this.echoT - dt); this.echoCd = Math.max(0, this.echoCd - dt); this.rfCd = Math.max(0, this.rfCd - dt);
-    // eco: revela caixas e transmissores ocultos num raio
-    if (this.echoT > 0) {
-      for (const it of L.interactables) {
-        if (!it.hidden || it.used || g.flag('rev:' + it.id)) continue;
-        if (Math.hypot(it.pos.x - p.x, it.pos.z - p.z) > ECHO_RANGE) continue;
-        g.setFlag('rev:' + it.id); this.syncVisual(it);
-        g.audio.play('part', 0.6); g.fx.burst('electric', it.pos.clone().setY(it.pos.y + 1.2), 24);
-        g.hud.toast(it.data?.type === 'signal' ? 'Transmissor detectado!' : 'Caixa lacrada detectada!', 'loot');
-      }
-    }
+    this.rfCd = Math.max(0, this.rfCd - dt);
+    this.tickEcho(dt);
     // porta temporizada
     if (this.doorT > 0) {
       this.doorT -= dt;
