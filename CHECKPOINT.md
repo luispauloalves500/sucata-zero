@@ -1,15 +1,15 @@
 # SUCATA ZERO — CHECKPOINT DE DESENVOLVIMENTO
 
-> **Data inicial:** 16/11/2026 · **Última atualização:** 24/11/2026
-> **Estado:** EPISÓDIOS 1 (FERRO-VELHO 09) E 2 (CIDADE MORTA) IMPLEMENTADOS, TESTADOS EM CHROMIUM HEADLESS E PUBLICADOS
+> **Data inicial:** 16/11/2026 · **Última atualização:** 03/12/2026
+> **Estado:** EPISÓDIOS 1 (FERRO-VELHO 09), 2 (CIDADE MORTA) E 3 (PÂNTANO QUÍMICO) IMPLEMENTADOS, TESTADOS EM CHROMIUM HEADLESS E PUBLICADOS
 > **Documento principal:** `docs/GDD.md` (GDD v1.0) · análise: `ANALISE.md` · revisão do Ep. 1: `docs/ANALISE-FASE1.md`
 > **Repositório GitHub:** https://github.com/luispauloalves500/sucata-zero
 > **Publicação:** https://luispauloalves500.github.io/sucata-zero/ (GitHub Actions → Pages)
 
 ## 1. Marco atual
 
-**M0 + M1 + Episódio 1 + Episódio 2 completos** (Ferro-Velho 09: 1-1…1-5 + ponte 1-6; Cidade Morta: 2-1…2-5, secundária S03, chefe SENTINELA VIÁRIO, Esteiras LAGARTA).
-Próximo marco: **Episódio 3 — Pântano Químico** (mundo 3 do GDD).
+**M0 + M1 + Episódios 1, 2 e 3 completos** (Ferro-Velho 09: 1-1…1-5 + ponte 1-6; Cidade Morta: 2-1…2-5, secundária S03, chefe SENTINELA VIÁRIO, Esteiras LAGARTA).
+Pântano Químico: ponte 2-6, 3-1…3-5, S05/S06, chefe MATRIARCA CORROSIVA, Carcaça ÂMBAR, Propulsores VENTO. Próximo marco: **Episódio 4** (mundo 4 do GDD).
 
 ### Status geral
 
@@ -33,14 +33,22 @@ Próximo marco: **Episódio 3 — Pântano Químico** (mundo 3 do GDD).
 | Ambientação / pós-processamento | ✅ | QA-002: env map, bloom+gradação, decalques, detritos, galpão com telhado, arena da Prensa — `/workspace/sucata-shots/v2/comparacao-antes-depois.jpg` |
 | Publicação | ✅ | URL pública HTTP 200, carrega sem erros |
 
-## 2. Próxima tarefa: EP3.1 — Pântano Químico
+## 2. Próxima tarefa: EP4.1 — próximo mundo do GDD
 
 1. Testar em celular real e PC com GPU; registrar FPS e ajustar perfis de qualidade.
 2. Árvore de circuitos (pontos já são acumulados no save).
-3. Mundo 3: Pântano Químico (as Esteiras LAGARTA, já obtidas, atravessam lama). Animações próprias das esteiras/patins (hoje são anexos estáticos nos pés).
+3. Mundo 4 (ver GDD). Animações próprias das esteiras/patins (hoje são anexos estáticos nos pés).
 4. Predefinições de montagem (presets) e mais slots de habilidade.
 
 ## 3. Histórico de ciclos
+
+### 2026-12-03 — EP3-001: Episódio 3 "Pântano Químico" + câmera do chefe
+- Câmera (`5277d46`): nunca entra no corpo do chefe e recua/enquadra quando ele está perto (`src/engine/camera.ts` `avoid`); checada nos e2e do Sentinela e da Matriarca.
+- Conteúdo: ponte 2-6, 3-1…3-5, S05, S06; 5 inimigos (E11–E15); chefe B03 MATRIARCA CORROSIVA (3 fases; tanques de ácido que blindam; ataques de chicote, cuspe, raízes, esporos e salto); peças P05, P25, P21 com `anim_*` por código; NPC LÍRIA; 3 memórias; final do episódio; música do pântano e da estufa.
+- Sistemas: mundo 3 na mesma cena/física com deslocamento X=2000 (`src/world/level-w03.ts`, `src/app/ep3.ts`, `src/ai/boss3.ts`); perigos ambientais (`src/world/hazards.ts`: exposição 0–100 com proteção traje×filtro×ÂMBAR, ácido/esporos/lama, poças temporárias, projéteis); comportas por ciclo, puzzle de ordem, ninhos, defesa do viveiro; salto duplo/planeio; anti-softlock (traje provisório, canal seco após a válvula-mestra); save/continue guarda mundo, puzzles, ninhos e chefe.
+- Testes: `tests/browser/e2e3.mjs` (desktop + celular), unitários de Ep3/perigos, sondas de geometria (itens/spawns fora de blocos).
+- Deixado de fora: animação própria das esteiras, dublagem, modelo de lama/ácido com shader dedicado, Episódios 4–5.
+- Pendências: FPS/som em aparelho real; balanceamento do Ep. 3 só com bot.
 
 ### 2026-12-03 — EP2-001: Episódio 2 "Cidade Morta" (Parte C) + animações/fases (Parte B)
 - Objetivo: melhorar o funcionamento das fases e as animações do Ep. 1 e entregar o Episódio 2 inteiro do GDD.

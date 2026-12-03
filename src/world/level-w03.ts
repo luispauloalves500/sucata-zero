@@ -544,7 +544,7 @@ export function buildW03(scene: THREE.Scene, physics: Physics, quality: { propDe
     ext.towerRotor = g; }
   bx(0, 0.5, 686, 3, 1.0, 3, mats.dark, { collide: false });
   { const c = crateObj(0, 4.4, 673, 0, false); interact('cache_sky', 'cache', 0, 5.0, 673, 'Caixa do topo', c, { scrap: 200, cells: 2 }); }
-  trigger('r_tower_top', 0, 4.4 + 1.6, 671, 10, 3, 8);
+  trigger('r_tower_top', 0, 5.6, 671, 10, 3.4, 8);
   trigger('nursery_done_unused', 0, -50, 0, 1, 1, 1);
   addLight(0, 11, 650, 0xffe08a, 18, 36);
   for (const [x, z] of [[-14, 650], [14, 650], [-14, 680], [14, 680]]) barrel(x, z);

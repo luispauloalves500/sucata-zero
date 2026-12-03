@@ -262,10 +262,10 @@ const gateOpen = (page, id) => S(page, (id) => __SZ.gate(id), id);
   await S(page, () => __SZ.equipItem('P21')); await wait(page, 1200);
   ok('VENTO equipado (salto duplo)', (await S(page, () => __SZ.stats())).abilities.includes('doubleJump'));
   // salto duplo de verdade: do chão até o degrau de 2,2 m
-  await tp(page, OFF + 0, 0.1, 652.6, 0); await wait(page, 700);
+  await tp(page, OFF + 0, 0.1, 654.4, 0); await wait(page, 700);
   { let up = false;
     for (let a = 0; a < 5 && !up; a++) {
-      await tp(page, OFF + 0, 0.1, 652.6, 0); await wait(page, 500);
+      await tp(page, OFF + 0, 0.1, 654.4, 0); await wait(page, 500);
       await S(page, () => __SZ.move(0, 1)); await S(page, () => __SZ.press('jump', 120)); await page.waitForTimeout(260);
       await S(page, () => __SZ.press('jump', 120)); await page.waitForTimeout(1600);
       await S(page, () => __SZ.move(0, 0));
