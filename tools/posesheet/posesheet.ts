@@ -7,10 +7,10 @@ import { makeEnvironment } from '../../src/engine/env';
 
 type Cell = { clip: string; t: number | 'end' | 'contact'; label?: string };
 const Z: Cell[] = [
-  { clip: 'idle', t: 0.6 }, { clip: 'walk', t: 0 }, { clip: 'walk', t: 0.25 }, { clip: 'run', t: 0 }, { clip: 'run', t: 0.25 },
-  { clip: 'jump', t: 0.15 }, { clip: 'fall', t: 0.2 }, { clip: 'land', t: 0.02 }, { clip: 'dodge', t: 0.2 }, { clip: 'block', t: 0.1 }, { clip: 'parry', t: 0.08 },
-  { clip: 'atk1', t: 0.06, label: 'atk1 antecip.' }, { clip: 'atk1', t: 'contact' }, { clip: 'atk2', t: 'contact' }, { clip: 'atk3', t: 'contact' },
-  { clip: 'heavy', t: 0.4, label: 'pesado antecip.' }, { clip: 'heavy', t: 'contact' }, { clip: 'shoot', t: 'contact' }, { clip: 'hit', t: 0.08 }, { clip: 'death', t: 'end' }, { clip: 'equip', t: 0.6 },
+  { clip: 'idle', t: 0.6 }, { clip: 'walk', t: 0 }, { clip: 'walk', t: 0.16 }, { clip: 'run', t: 0 }, { clip: 'run', t: 0.12 }, { clip: 'sprint', t: 0.06 },
+  { clip: 'jump', t: 0.1 }, { clip: 'fall', t: 0.2 }, { clip: 'land', t: 0.07 }, { clip: 'dodge', t: 0.08 }, { clip: 'block', t: 0.1 }, { clip: 'parry', t: 0.08 },
+  { clip: 'atk1', t: 0.06, label: 'atk1 antecip.' }, { clip: 'atk1', t: 0.1, label: 'atk1 contato' }, { clip: 'atk2', t: 0.12, label: 'atk2 contato' }, { clip: 'atk3', t: 0.18, label: 'atk3 contato' },
+  { clip: 'heavy', t: 0.42, label: 'pesado antecip.' }, { clip: 'heavy', t: 0.46, label: 'pesado contato' }, { clip: 'hatk3', t: 0.27, label: 'martelo 3' }, { clip: 'shoot', t: 0.17 }, { clip: 'hit', t: 0.05 }, { clip: 'death', t: 'end' }, { clip: 'equip', t: 0.7 },
 ];
 const ENEMY: Cell[] = [
   { clip: 'idle', t: 0.5 }, { clip: 'walk', t: 0.25 }, { clip: 'run', t: 0.2 }, { clip: 'alert', t: 0.3 }, { clip: 'windup', t: 'end' }, { clip: 'attack', t: 'contact' },
@@ -21,7 +21,9 @@ const BOSS: Cell[] = [
 ];
 const q = new URLSearchParams(location.search);
 const rows = (q.get('rows') ?? 'z01,e01,e02,e03,e04,e05,b01').split(',');
-const CW = 150, CH = 190;
+const CW = +(q.get('cw') ?? 150), CH = +(q.get('ch') ?? 190);
+const YAW = +(q.get('yaw') ?? 0.65);
+const ONLY = q.get('clips')?.split(',') ?? null;
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -33,7 +35,7 @@ scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a2c22, 1.2));
 const sun = new THREE.DirectionalLight(0xffeedd, 2.4); sun.position.set(3, 6, 5); scene.add(sun);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 32), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 try { scene.environment = makeEnvironment(r, new THREE.Texture()); } catch {}
-const cols = Math.max(...rows.map((id) => (id === 'z01' ? Z : id.startsWith('b') ? BOSS : ENEMY).length));
+const cols = ONLY ? ONLY.length : Math.max(...rows.map((id) => (id === 'z01' ? Z : id.startsWith('b') ? BOSS : ENEMY).length));
 r.setSize(CW * cols + 110, CH * rows.length, false); canvas.style.width = `${CW * cols + 110}px`; canvas.style.height = `${CH * rows.length}px`;
 r.setScissorTest(true);
 const grid = document.getElementById('grid')!;
@@ -46,7 +48,7 @@ const contactOf = (c: THREE.AnimationClip) => {
   return bt;
 };
 rows.forEach((id, ri) => {
-  const cells = id === 'z01' ? Z : id.startsWith('b') ? BOSS : ENEMY;
+  const cells = ONLY ? ONLY.map((x) => { const [clip, t] = x.split(':'); return { clip, t: t === 'end' ? 'end' as const : t === 'contact' ? 'contact' as const : +t } as Cell; }) : id === 'z01' ? Z : id.startsWith('b') ? BOSS : ENEMY;
   const lab = document.createElement('div'); lab.className = 'row'; lab.textContent = id.toUpperCase(); lab.style.left = '8px'; lab.style.top = `${ri * CH + CH / 2 - 8}px`; grid.appendChild(lab);
   cells.forEach((cell, ci) => {
     let root: THREE.Object3D; let clips: THREE.AnimationClip[];
@@ -59,7 +61,7 @@ rows.forEach((id, ri) => {
     const mixer = new THREE.AnimationMixer(root);
     const t = cell.t === 'end' ? c.duration : cell.t === 'contact' ? contactOf(c) : Math.min(c.duration, cell.t);
     const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); mixer.setTime(Math.max(0.0001, t - 1e-4));
-    root.rotation.y = 0.65;
+    root.rotation.y = YAW;
     scene.add(root); root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()); const ctr = box.getCenter(new THREE.Vector3());
     const h = Math.max(size.y, size.x * 0.8, 0.6) * 1.25;
@@ -71,4 +73,5 @@ rows.forEach((id, ri) => {
     scene.remove(root);
   });
 });
+(window as any).__size = [CW * cols + 110, CH * rows.length];
 (window as any).__done = true;

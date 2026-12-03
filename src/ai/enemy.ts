@@ -6,6 +6,7 @@ import type { Assets } from '../engine/assets';
 import { Animator } from '../engine/animator';
 import { clamp, dampAngle } from '../core/math';
 import type { SpawnDef } from '../world/level-w01';
+import { LOCO_SPEED } from '../models/enemies';
 
 type EState = 'idle' | 'patrol' | 'alert' | 'chase' | 'hold' | 'windup' | 'attack' | 'recover' | 'hit' | 'stagger' | 'dead' | 'return';
 const TELE: Record<string, number> = { amber: 0xffa62b, red: 0xff3b2f, yellow: 0xffe14a };
@@ -29,6 +30,10 @@ export class Enemy implements Hurtable {
   private strafeDir = Math.random() < 0.5 ? 1 : -1; private strafeT = 0;
   /** interpolação de render (posição/rumo do passo físico anterior) */
   prevPos = new THREE.Vector3(); prevHeading = 0; private sink = 0; private animDt = 0;
+  /** reação física ao golpe: mola de inclinação (x = arfagem, y = rolagem) */
+  private tilt = new THREE.Vector2(); private tiltV = new THREE.Vector2();
+  /** luzes que acendem no telegráfico (olhos, ponta do bastão, lentes) */
+  private teleMats: THREE.MeshStandardMaterial[] = []; private locoSp = 0; private teleCol = new THREE.Color();
 
   constructor(private ctx: GameCtx, assets: Assets, public def: EnemyDef, public spawn: SpawnDef, private onDeath: (e: Enemy) => void) {
     this.id = `${spawn.id}#${++uid}`;
@@ -43,8 +48,9 @@ export class Enemy implements Hurtable {
     // materiais próprios para piscar ao levar dano
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) { m.castShadow = true; const mm = (m.material as THREE.MeshStandardMaterial).clone(); m.material = mm; this.emissive.push(mm); }
+      if (m.isMesh) { m.castShadow = true; const mm = (m.material as THREE.MeshStandardMaterial).clone(); m.material = mm; this.emissive.push(mm); if (/^(eye|batonTip|lens|beamer|sawHub|coreGlow|signal|visor|headlight)/.test(m.name)) this.teleMats.push(mm); }
     });
+    this.root.rotation.order = 'YXZ';
     for (const m of this.emissive) m.userData.baseEm = m.emissive.clone(), m.userData.baseI = m.emissiveIntensity;
     ctx.scene.add(this.root);
     this.anim.play('idle', { loop: true });
@@ -74,6 +80,7 @@ export class Enemy implements Hurtable {
     this.ctx.audio.play(h.heavy ? 'hitHeavy' : 'hit'); if (h.crit) this.ctx.audio.play('crit');
     this.ctx.fx.burst(h.heavy ? 'heavy' : 'hit', this.lockPoint(new THREE.Vector3()), h.heavy ? 22 : 12, h.dir);
     this.ctx.events.emit('DAMAGE_APPLIED', { target: this.id, amount, crit: h.crit, blocked: false });
+    this.kick(h.dir, h.heavy ? 7 : 3.5);
     if (this.hp <= 0) { this.die(h.dir); return; }
     // empurrão
     const kb = h.heavy ? 1.2 : 0.35;
@@ -84,6 +91,12 @@ export class Enemy implements Hurtable {
     if ((h.heavy && this.state === 'windup') || (this.state !== 'attack' && this.state !== 'windup' && d.stability < 40)) {
       this.atk = null; this.setState('hit'); this.anim.play('hit', { fade: 0.05, restart: true });
     }
+  }
+  /** impulso na mola de inclinação na direção do golpe (relativo ao corpo) */
+  kick(dir: THREE.Vector3, imp: number) {
+    const mass = clamp(this.def.stability / 30, 0.6, 2.5);
+    const h = this.heading, fdot = Math.sin(h) * dir.x + Math.cos(h) * dir.z, lx = Math.cos(h) * dir.x - Math.sin(h) * dir.z;
+    this.tiltV.x += (fdot * imp) / mass; this.tiltV.y += (-lx * imp) / mass;
   }
   stagger(dur = 1.4) {
     this.stab = this.def.stability; this.atk = null;
@@ -167,6 +180,18 @@ export class Enemy implements Hurtable {
       else if (m.userData.flashed) { m.emissive.copy(m.userData.baseEm); m.emissiveIntensity = m.userData.baseI; }
       m.userData.flashed = this.flash > 0;
     }
+    // telegráfico: as luzes do inimigo crescem na cor do aviso e piscam no último terço
+    const tele = this.state === 'windup' && this.atk ? clamp(this.t / Math.max(0.1, this.atk.windup * this.ctx.difficultyMul.telegraph), 0, 1) : 0;
+    if (this.flash <= 0) for (const m of this.teleMats) {
+      if (tele > 0) {
+        this.teleCol.setHex(TELE[this.atk!.telegraph] ?? 0xffa62b);
+        const blink = tele > 0.66 ? (Math.sin(this.t * 40) > 0 ? 1 : 0.4) : 1;
+        m.emissive.copy(this.teleCol); m.emissiveIntensity = (m.userData.baseI + tele * 5) * blink; m.userData.tele = true;
+      } else if (m.userData.tele) { m.emissive.copy(m.userData.baseEm); m.emissiveIntensity = m.userData.baseI; m.userData.tele = false; }
+    }
+    // mola da reação ao golpe
+    this.tiltV.x += (-this.tilt.x * 140 - this.tiltV.x * 13) * dt; this.tiltV.y += (-this.tilt.y * 140 - this.tiltV.y * 13) * dt;
+    this.tilt.x += this.tiltV.x * dt; this.tilt.y += this.tiltV.y * dt;
     if (this.state === 'dead') {
       this.deadT += dt;
       if (this.deadT > 2.2) this.sink += dt * 0.8;
@@ -254,6 +279,13 @@ export class Enemy implements Hurtable {
     this.root.position.y -= this.sink;
     let dh = this.heading - this.prevHeading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     this.root.rotation.y = this.prevHeading + dh * a;
+    this.root.rotation.x = clamp(this.tilt.x, -0.5, 0.5); this.root.rotation.z = clamp(this.tilt.y, -0.5, 0.5);
+    // ciclo de passos na velocidade real (sem patinar)
+    const nm = this.anim.name;
+    if ((nm === 'walk' || nm === 'run') && this.anim.current) {
+      const ref = LOCO_SPEED[this.def.model]?.[nm];
+      if (ref) { const sp = Math.hypot(this.pos.x - this.prevPos.x, this.pos.z - this.prevPos.z) * 60; this.locoSp += (sp - this.locoSp) * Math.min(1, dt * 10); this.anim.current.timeScale = clamp(this.locoSp / ref, 0.3, 2.4); }
+    }
     if (this.root.visible || !this.alive) this.anim.update(dt + this.animDt), this.animDt = 0; else this.animDt = Math.min(0.5, this.animDt + dt);
   }
   private callFriends() {

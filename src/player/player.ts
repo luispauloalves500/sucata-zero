@@ -223,11 +223,9 @@ export class Player {
     if (this.pos.y < -20) this.ctx.events.emit('TOAST', { text: 'Fora da área jogável — retornando.', kind: 'warn' });
     // passos
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    if (this.grounded && hs > 1 && !this.busy) {
-      this.stepT -= dt * (hs / 2.2);
-      if (this.stepT <= 0) { this.stepT = 0.5; this.ctx.audio.play('step', 0.6 + hs * 0.06); if (this.sprinting) this.ctx.fx.burst('dust', this.pos, 2); }
-    }
-    speed = hs;
+    // (o som de passo sai do contato real do pé — ver render/robot.footfall)
+    // velocidade relativa ao piso (desconta a esteira) a partir do deslocamento efetivo do KCC
+    speed = this.grounded ? Math.min(hs, Math.hypot(m.x / dt - push.x, m.z / dt - push.z)) : hs;
     this.lastSpeed = speed;
   }
   private wasDodgeHeld = false; private lastDodgeHold = 0; lastSpeed = 0;
@@ -431,10 +429,23 @@ export class Player {
       root.position.y = this.visY;
     } else this.visY = root.position.y;
     root.rotation.y = this.heading;
-    this.robot.update(dt, this.state === 'move' || this.state === 'idle' || this.state === 'block' ? this.lastSpeed : 0, this.grounded);
+    // taxas para a camada procedural (inclinação nas curvas e na arrancada/frenagem)
+    const rdt = Math.max(1e-4, dt);
+    let dh = this.heading - this.rHead; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); this.rHead = this.heading;
+    const sp = this.state === 'move' || this.state === 'idle' || this.state === 'block' ? this.lastSpeed : 0;
+    this.rTurn += (dh / rdt - this.rTurn) * Math.min(1, dt * 10);
+    this.rAcc += ((sp - this.rSpd) / rdt - this.rAcc) * Math.min(1, dt * 8); this.rSpd = sp;
+    let look = 0;
+    if (this.lockTarget) { const lp = this.lockTarget.pos; let a = Math.atan2(lp.x - this.pos.x, lp.z - this.pos.z) - this.heading; a = Math.atan2(Math.sin(a), Math.cos(a)); look = a; }
+    this.robot.update(dt, sp, this.grounded, this.rTurn, this.rAcc, look);
+    if (this.robot.footfall && this.grounded && sp > 0.8 && !this.busy) {
+      this.ctx.audio.play('step', 0.6 + sp * 0.06);
+      if (this.sprinting) this.ctx.fx.burst('dust', this.pos, 2);
+    }
     // olhos piscam vermelhos ao levar dano
     for (const m of this.robot.eyeMats) m.emissiveIntensity = 2.2 + this.hurtFlash * 3;
   }
+  private rHead = 0; private rTurn = 0; private rAcc = 0; private rSpd = 0;
   get invulnerable() { return this.iframes > 0 || this.respawnInvuln > 0; }
   wrap() { this.heading = wrapAngle(this.heading); }
 }

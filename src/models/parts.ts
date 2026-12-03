@@ -167,11 +167,13 @@ function legs(id: string, spring: boolean): THREE.Object3D {
       sh.add(mesh(new THREE.TorusGeometry(0.045, 0.01, 6, 12), m.steel, [0, -0.14, -0.08], [Math.PI / 2, 0, 0]));
       sh.add(mesh(cyl(0.02, 0.02, 0.18, 8), m.steelDark, [0, -0.1, -0.08]));
     }
-    // pé / bota
-    sh.add(mesh(rbox(0.15, 0.08, 0.24, 0.03), spring ? m.steelDark : m.body2, [0, -0.32, 0.035]));
-    sh.add(mesh(rbox(0.155, 0.025, 0.25, 0.01), m.rubber, [0, -0.36, 0.035]));
-    if (!spring) sh.add(mesh(rbox(0.12, 0.03, 0.04, 0.01), m.hazard, [0, -0.3, 0.16]));
-    else sh.add(mesh(rbox(0.1, 0.02, 0.04, 0.008), m.cyan, [0, -0.3, 0.16]));
+    // pé / bota (articulado no tornozelo)
+    const ft = sock(p, `SOCKET_LEG_${s}_FOOT`);
+    ft.add(mesh(rbox(0.15, 0.08, 0.24, 0.03), spring ? m.steelDark : m.body2, [0, -0.02, 0.035]));
+    ft.add(mesh(rbox(0.155, 0.025, 0.25, 0.01), m.rubber, [0, -0.06, 0.035]));
+    ft.add(mesh(rbox(0.13, 0.035, 0.06, 0.012), m.joint, [0, 0.0, -0.075]));
+    if (!spring) ft.add(mesh(rbox(0.12, 0.03, 0.04, 0.01), m.hazard, [0, 0.0, 0.16]));
+    else ft.add(mesh(rbox(0.1, 0.02, 0.04, 0.008), m.cyan, [0, 0.0, 0.16]));
   }
   return p;
 }

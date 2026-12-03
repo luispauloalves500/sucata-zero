@@ -81,8 +81,50 @@ const D = THREE.MathUtils.DEG2RAD;
 
 // ---------------- DSL de animação ----------------
 // Pose: nome do nó -> rotação Euler em graus. Posições opcionais (offsets somados à posição de repouso).
+// Interpolação: as chaves são amostradas a 24 Hz com Hermite (tangentes Catmull-Rom com limitação nos
+// extremos — a pose-chave é sempre atingida sem "passar do ponto"). `e` na chave define a curva do trecho
+// que CHEGA nela: 'in' acelera (golpe chicoteando para o contato), 'out' desacelera, 'io' suave, 'lin', 'hold'.
 export type Pose = Record<string, V3>;
-export interface Key { t: number; r?: Pose; p?: Record<string, V3>; s?: Record<string, V3> }
+export type Ease = 'cr' | 'lin' | 'in' | 'out' | 'io' | 'hold';
+export interface Key { t: number; r?: Pose; p?: Record<string, V3>; s?: Record<string, V3>; e?: Ease }
+
+const SAMPLE_HZ = 24;
+const easeFn: Record<Exclude<Ease, 'cr'>, (u: number) => number> = {
+  lin: (u) => u,
+  in: (u) => u * u * u,
+  out: (u) => 1 - (1 - u) ** 3,
+  io: (u) => u * u * (3 - 2 * u),
+  hold: () => 0,
+};
+
+/** amostra uma sequência escalar (tempos ts, valores vs) no tempo t */
+function sampleSeq(ts: number[], vs: number[], eases: (Ease | undefined)[], t: number, loop: boolean, dur: number): number {
+  const n = ts.length;
+  if (n === 1) return vs[0];
+  if (t <= ts[0]) return vs[0];
+  if (t >= ts[n - 1]) return vs[n - 1];
+  let i = 0; while (i < n - 2 && t >= ts[i + 1]) i++;
+  const t0 = ts[i], t1 = ts[i + 1], dt = t1 - t0;
+  if (dt <= 1e-6) return vs[i + 1];
+  const u = (t - t0) / dt;
+  const e = eases[i + 1] ?? 'cr';
+  if (e !== 'cr') return vs[i] + (vs[i + 1] - vs[i]) * easeFn[e](u);
+  // vizinhos (com repetição cíclica para loops)
+  const delta = vs[n - 1] - vs[0];
+  const prevT = i > 0 ? ts[i - 1] : loop ? ts[n - 2] - dur : t0 - dt;
+  const prevV = i > 0 ? vs[i - 1] : loop ? vs[n - 2] - delta : vs[i];
+  const nextT = i + 2 < n ? ts[i + 2] : loop ? ts[1] + dur : t1 + dt;
+  const nextV = i + 2 < n ? vs[i + 2] : loop ? vs[1] + delta : vs[i + 1];
+  const tan = (pv: number, pt: number, cv: number, nv: number, nt: number, end: boolean) => {
+    if (end) return 0;
+    if ((cv - pv) * (nv - cv) <= 0) return 0; // extremo local: segura a pose
+    return (nv - pv) / (nt - pt);
+  };
+  const m0 = tan(prevV, prevT, vs[i], vs[i + 1], t1, !loop && i === 0) * dt;
+  const m1 = tan(vs[i], t0, vs[i + 1], nextV, nextT, !loop && i + 1 === n - 1) * dt;
+  const u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * vs[i] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * vs[i + 1] + (u3 - u2) * m1;
+}
 
 export function clip(root: THREE.Object3D, name: string, duration: number, keys: Key[], loop = true): THREE.AnimationClip {
   const rotNodes = new Set<string>();
@@ -94,25 +136,34 @@ export function clip(root: THREE.Object3D, name: string, duration: number, keys:
     Object.keys(k.s ?? {}).forEach((n) => sclNodes.add(n));
   }
   const ks = [...keys].sort((a, b) => a.t - b.t);
-  if (loop && ks[ks.length - 1].t < duration) ks.push({ ...ks[0], t: duration });
+  const closing = loop && ks[ks.length - 1].t < duration;
+  if (closing) ks.push({ ...ks[0], t: duration, e: undefined });
+  // tempos de amostragem: grade fixa + todas as chaves
+  const tset = new Set<number>(ks.map((k) => +k.t.toFixed(5)));
+  const tEnd = ks[ks.length - 1].t;
+  for (let t = ks[0].t; t < tEnd; t += 1 / SAMPLE_HZ) tset.add(+t.toFixed(5));
+  const times = [...tset].sort((a, b) => a - b);
+  const kts = ks.map((k) => k.t), eases = ks.map((k) => k.e);
+  const seqs = (get: (k: Key) => V3 | undefined, def: V3, unwrap: boolean) => {
+    const out: number[][] = [[], [], []];
+    let last: V3 = def;
+    for (const k of ks) { const v = get(k) ?? last; last = v; for (let c = 0; c < 3; c++) out[c].push(v[c]); }
+    // fecha o loop pelo caminho mais curto (rotações contínuas como hélices e serras)
+    if (unwrap && closing) for (let c = 0; c < 3; c++) { const a = out[c]; const n = a.length; a[n - 1] = a[0] + 360 * Math.round((a[n - 2] - a[0]) / 360); }
+    return out;
+  };
   const tracks: THREE.KeyframeTrack[] = [];
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   for (const n of rotNodes) {
-    const obj = root.getObjectByName(n);
-    if (!obj) throw new Error(`clip ${name}: nó ${n} inexistente`);
-    const times: number[] = [];
+    if (!root.getObjectByName(n)) throw new Error(`clip ${name}: nó ${n} inexistente`);
+    const sq = seqs((k) => k.r?.[n], [0, 0, 0], true);
     const vals: number[] = [];
-    let last: V3 = [0, 0, 0];
-    for (const k of ks) {
-      const v = k.r?.[n] ?? last;
-      last = v;
-      e.set(v[0] * D, v[1] * D, v[2] * D, 'XYZ');
+    for (const t of times) {
+      e.set(sampleSeq(kts, sq[0], eases, t, closing, duration) * D, sampleSeq(kts, sq[1], eases, t, closing, duration) * D, sampleSeq(kts, sq[2], eases, t, closing, duration) * D, 'XYZ');
       q.setFromEuler(e);
-      times.push(k.t);
       vals.push(q.x, q.y, q.z, q.w);
     }
-    // garante continuidade de sinal dos quaternions
     for (let i = 4; i < vals.length; i += 4) {
       const dot = vals[i] * vals[i - 4] + vals[i + 1] * vals[i - 3] + vals[i + 2] * vals[i - 2] + vals[i + 3] * vals[i - 1];
       if (dot < 0) for (let j = 0; j < 4; j++) vals[i + j] *= -1;
@@ -123,30 +174,106 @@ export function clip(root: THREE.Object3D, name: string, duration: number, keys:
     const obj = root.getObjectByName(n);
     if (!obj) throw new Error(`clip ${name}: nó ${n} inexistente`);
     const base = obj.position.clone();
-    const times: number[] = [];
+    const sq = seqs((k) => k.p?.[n], [0, 0, 0], false);
     const vals: number[] = [];
-    let last: V3 = [0, 0, 0];
-    for (const k of ks) {
-      const v = k.p?.[n] ?? last;
-      last = v;
-      times.push(k.t);
-      vals.push(base.x + v[0], base.y + v[1], base.z + v[2]);
-    }
+    for (const t of times) vals.push(base.x + sampleSeq(kts, sq[0], eases, t, closing, duration), base.y + sampleSeq(kts, sq[1], eases, t, closing, duration), base.z + sampleSeq(kts, sq[2], eases, t, closing, duration));
     tracks.push(new THREE.VectorKeyframeTrack(`${n}.position`, times, vals));
   }
   for (const n of sclNodes) {
-    const times: number[] = [];
+    const sq = seqs((k) => k.s?.[n], [1, 1, 1], false);
     const vals: number[] = [];
-    let last: V3 = [1, 1, 1];
-    for (const k of ks) {
-      const v = k.s?.[n] ?? last;
-      last = v;
-      times.push(k.t);
-      vals.push(...v);
-    }
+    for (const t of times) vals.push(sampleSeq(kts, sq[0], eases, t, closing, duration), sampleSeq(kts, sq[1], eases, t, closing, duration), sampleSeq(kts, sq[2], eases, t, closing, duration));
     tracks.push(new THREE.VectorKeyframeTrack(`${n}.scale`, times, vals));
   }
   return new THREE.AnimationClip(name, duration, tracks);
+}
+
+// ---------------- Gerador de passada (IK de 2 ossos) ----------------
+// Gera ciclos de caminhada/corrida com contato real: o pé de apoio recua em linha reta no chão a
+// velocidade constante. Em runtime a fase do ciclo é dirigida pela distância percorrida
+// (fase += v·dt / D), então o pé não desliza em nenhuma velocidade.
+export interface GaitLeg { thigh: string; knee: string; ankle?: string }
+export interface GaitArm { shoulder: string; elbow: string }
+export interface GaitOpts {
+  dur: number;            // duração nominal do ciclo (s)
+  D: number;              // distância percorrida por ciclo completo (m)
+  duty: number;           // fração do ciclo com o pé no chão
+  fwd: number;            // fração do apoio à frente do quadril
+  hipJointY: number;      // altura da articulação do quadril em repouso (m)
+  l1: number; l2: number; // coxa e canela (até o tornozelo ou até a sola, sem tornozelo)
+  footH: number;          // altura do tornozelo com o pé plano (0 sem tornozelo)
+  lift: number;           // altura do pé no balanço
+  drop: number;           // agachamento base do quadril
+  bob: number;            // amplitude vertical do quadril
+  run: boolean;           // corrida: quadril mais baixo no meio do apoio (voo entre passos)
+  hips: string; legs: [GaitLeg, GaitLeg];
+  hipYaw?: number; hipRoll?: number; sway?: number;
+  torso?: string; lean?: number; twist?: number; neck?: string;
+  arms?: [GaitArm, GaitArm]; armSwing?: number; elbowBase?: number; elbowSwing?: number;
+  rest?: Pose; samples?: number;
+  extra?: (phase: number) => { r?: Pose; p?: Record<string, V3> };
+}
+export function gait(root: THREE.Object3D, name: string, o: GaitOpts): THREE.AnimationClip {
+  const N = o.samples ?? 24, keys: Key[] = [];
+  const L = (o.D * o.duty), zF = L * o.fwd, zB = L - zF;
+  const R2D = 180 / Math.PI, TAU = Math.PI * 2;
+  const reach = (o.l1 + o.l2) * 0.995;
+  for (let i = 0; i < N; i++) {
+    const ph = i / N;
+    const r: Pose = { ...(o.rest ?? {}) }; const p: Record<string, V3> = {};
+    // quadril: sobe/desce duas vezes por ciclo
+    const bobPh = Math.cos(2 * TAU * (ph - o.duty / 2));
+    const dy = o.drop + (o.run ? -1 : 1) * o.bob * bobPh;
+    const sway = (o.sway ?? 0) * Math.cos(TAU * (ph - o.duty / 2));
+    p[o.hips] = [sway, dy, 0];
+    r[o.hips] = [0, -(o.hipYaw ?? 0) * Math.cos(TAU * ph), (o.hipRoll ?? 0) * Math.cos(TAU * (ph - o.duty / 2))];
+    const hy = o.hipJointY + dy;
+    o.legs.forEach((leg, j) => {
+      const lp = (ph + j * 0.5) % 1;
+      let z: number, y = o.footH, pitch = 0;
+      if (lp < o.duty) {
+        const s = lp / o.duty;
+        z = zF - L * s;
+        if (leg.ankle) {
+          if (s < 0.12) pitch = -14 * (1 - s / 0.12);            // calcanhar toca e o pé assenta
+          if (s > 0.72) pitch = 30 * ((s - 0.72) / 0.28) ** 2;     // calcanhar sobe, apoio na ponta
+          y += pitch > 0 ? 0.12 * Math.sin(pitch / R2D) : 0.07 * Math.sin(-pitch / R2D);
+        }
+      } else {
+        const s = (lp - o.duty) / (1 - o.duty);
+        const e = s * s * s * (s * (s * 6 - 15) + 10);
+        z = -zB + L * e;
+        y = o.footH + o.lift * Math.sin(Math.PI * Math.min(1, s * 1.08)) ** 0.85;
+        if (leg.ankle) pitch = 30 * (1 - s) ** 3 - 14 * s ** 4;
+      }
+      // IK planar (z frente, y cima). Ângulo da coxa negativo = perna à frente; joelho positivo dobra para trás.
+      const dz = z, dyy = y - hy;
+      let d = Math.hypot(dz, dyy); d = Math.min(d, reach);
+      const alpha = Math.atan2(-dz, -dyy);
+      const cosB = (o.l1 * o.l1 + d * d - o.l2 * o.l2) / (2 * o.l1 * d);
+      const beta = Math.acos(Math.max(-1, Math.min(1, cosB)));
+      const cosK = (o.l1 * o.l1 + o.l2 * o.l2 - d * d) / (2 * o.l1 * o.l2);
+      const knee = Math.PI - Math.acos(Math.max(-1, Math.min(1, cosK)));
+      const th = alpha - beta;
+      r[leg.thigh] = [th * R2D, 0, 0];
+      r[leg.knee] = [knee * R2D, 0, 0];
+      if (leg.ankle) r[leg.ankle] = [-(th + knee) * R2D + pitch, 0, 0];
+    });
+    if (o.torso) r[o.torso] = [o.lean ?? 0, (o.twist ?? 0) * Math.cos(TAU * ph), 0];
+    if (o.neck) r[o.neck] = [-(o.lean ?? 0) * 0.55, -(o.twist ?? 0) * 0.6 * Math.cos(TAU * ph), 0];
+    if (o.arms) o.arms.forEach((a, j) => {
+      const sgn = j === 0 ? 1 : -1;
+      const c = Math.cos(TAU * (ph - 0.04));
+      const base = o.rest?.[a.shoulder] ?? [0, 0, 0];
+      r[a.shoulder] = [base[0] + sgn * (o.armSwing ?? 0) * c, base[1], base[2]];
+      r[a.elbow] = [(o.elbowBase ?? -15) - (o.elbowSwing ?? 0) * Math.max(0, -sgn * c), 0, 0];
+    });
+    const ex = o.extra?.(ph);
+    if (ex?.r) Object.assign(r, ex.r);
+    if (ex?.p) Object.assign(p, ex.p);
+    keys.push({ t: ph * o.dur, r, p, e: 'lin' });
+  }
+  return clip(root, name, o.dur, keys, true);
 }
 
 export interface ModelAsset { scene: THREE.Object3D; clips: THREE.AnimationClip[] }

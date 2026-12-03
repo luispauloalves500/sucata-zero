@@ -1,8 +1,13 @@
 // Inimigos do Mundo 1, chefe O COMPACTADOR, FERRO-7 e PÍXEL — rigs rígidos + clipes.
 import * as THREE from 'three';
-import { PAL, mat, mesh, node, rbox, cyl, sph, tor, cone, rivets, hose, clip, type ModelAsset, type Key, type V3 } from './kit';
+import { PAL, mat, mesh, node, rbox, cyl, sph, tor, cone, rivets, hose, clip, gait, type ModelAsset, type Key, type V3, type Ease } from './kit';
 
-const k = (t: number, r: Key['r'], p?: Key['p']): Key => ({ t, r, p });
+/** Velocidade (m/s) em que cada ciclo de locomoção foi autorado: o runtime escala o clipe para os pés não deslizarem. */
+export const LOCO_SPEED: Record<string, { walk?: number; run?: number }> = {
+  e01: { walk: 2.0 }, e02: { walk: 1.2 / 0.86, run: 2.6 / 0.62 }, e03: { walk: 1.6 }, e04: { walk: 2.0 }, b01: { walk: 2.0 },
+};
+
+const k = (t: number, r: Key['r'], p?: Key['p'], e?: Ease): Key => ({ t, r, p, e });
 type R3 = Record<string, V3>;
 
 const E = () => ({
@@ -68,29 +73,29 @@ export function buildE02(): ModelAsset {
     th.add(mesh(rbox(0.13, 0.36, 0.15, 0.04), m.red, [0, -0.2, 0]));
     const kn = node(`knee${s}`, [0, -0.42, 0], th);
     kn.add(mesh(sph(0.07, 10, 8), m.steel, [0, 0, 0]));
-    kn.add(mesh(rbox(0.11, 0.34, 0.13, 0.03), m.dark, [0, -0.2, 0]));
-    // pé com roda de trilho
-    kn.add(mesh(rbox(0.16, 0.08, 0.28, 0.03), m.steelDark, [0, -0.42, 0.04]));
-    kn.add(mesh(cyl(0.05, 0.05, 0.05, 12), m.steel, [0, -0.44, -0.08], [0, 0, Math.PI / 2]));
+    kn.add(mesh(rbox(0.11, 0.32, 0.13, 0.03), m.dark, [0, -0.19, 0]));
+    // tornozelo + pé com roda de trilho (fica plano no apoio)
+    const an = node(`ankle${s}`, [0, -0.38, 0], kn);
+    an.add(mesh(sph(0.05, 8, 6), m.steel, [0, 0, 0]));
+    an.add(mesh(rbox(0.16, 0.08, 0.28, 0.03), m.steelDark, [0, -0.04, 0.04]));
+    an.add(mesh(cyl(0.05, 0.05, 0.05, 12), m.steel, [0, -0.03, -0.1], [0, 0, Math.PI / 2]));
+    an.add(mesh(rbox(0.12, 0.03, 0.05, 0.01), m.hazard, [0, 0.0, 0.17]));
   }
-  const rest: R3 = { shoulderL: [0, 0, 8], shoulderR: [-10, 0, -8], elbowL: [-25, 0, 0], elbowR: [-30, 0, 0], torso: [0, 0, 0], neck: [0, 0, 0], thighL: [0, 0, 0], thighR: [0, 0, 0], kneeL: [0, 0, 0], kneeR: [0, 0, 0], hips: [0, 0, 0] };
-  const P = (o: R3) => ({ ...rest, ...o });
+  const rest: R3 = { shoulderL: [0, 0, 8], shoulderR: [-10, 0, -8], elbowL: [-25, 0, 0], elbowR: [-30, 0, 0], torso: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], thighL: [0, 0, 0], thighR: [0, 0, 0], kneeL: [0, 0, 0], kneeR: [0, 0, 0], ankleL: [0, 0, 0], ankleR: [0, 0, 0], hips: [0, 0, 0] };
+  const P = (o: R3) => { const r = { ...rest, ...o }; for (const s of ['L', 'R']) if (!o['ankle' + s]) r['ankle' + s] = [-(r['thigh' + s][0] + r['knee' + s][0]), 0, 0]; return r; };
+  const G = { hipJointY: 0.89, l1: 0.42, l2: 0.38, footH: 0.08, hips: 'hips', legs: [{ thigh: 'thighL', knee: 'kneeL', ankle: 'ankleL' }, { thigh: 'thighR', knee: 'kneeR', ankle: 'ankleR' }] as [any, any], torso: 'torso', neck: 'neck', rest };
   const clips = [
-    clip(root, 'idle', 2.0, [k(0, P({}), { hips: [0, 0, 0] }), k(1, P({ torso: [3, 0, 0], neck: [0, 10, 0], elbowR: [-35, 0, 0] }), { hips: [0, -0.015, 0] })]),
-    clip(root, 'walk', 1.0, [
-      k(0, P({ thighL: [-22, 0, 0], kneeL: [8, 0, 0], thighR: [20, 0, 0], kneeR: [15, 0, 0], shoulderL: [15, 0, 8], torso: [3, -5, 0] }), { hips: [0, 0, 0] }),
-      k(0.25, P({ thighL: [-4, 0, 0], thighR: [0, 0, 0], kneeR: [40, 0, 0] }), { hips: [0, 0.03, 0] }),
-      k(0.5, P({ thighR: [-22, 0, 0], kneeR: [8, 0, 0], thighL: [20, 0, 0], kneeL: [15, 0, 0], shoulderL: [-15, 0, 8], torso: [3, 5, 0] }), { hips: [0, 0, 0] }),
-      k(0.75, P({ thighR: [-4, 0, 0], thighL: [0, 0, 0], kneeL: [40, 0, 0] }), { hips: [0, 0.03, 0] })]),
-    clip(root, 'run', 0.64, [
-      k(0, P({ thighL: [-45, 0, 0], kneeL: [20, 0, 0], thighR: [30, 0, 0], kneeR: [50, 0, 0], shoulderL: [35, 0, 10], torso: [14, -8, 0], shoulderR: [-40, 0, -8], elbowR: [-60, 0, 0] }), { hips: [0, -0.02, 0] }),
-      k(0.16, P({ thighL: [-15, 0, 0], thighR: [-5, 0, 0], kneeR: [95, 0, 0], torso: [14, 0, 0], shoulderR: [-40, 0, -8], elbowR: [-60, 0, 0] }), { hips: [0, 0.05, 0] }),
-      k(0.32, P({ thighR: [-45, 0, 0], kneeR: [20, 0, 0], thighL: [30, 0, 0], kneeL: [50, 0, 0], shoulderL: [-35, 0, 10], torso: [14, 8, 0], shoulderR: [-40, 0, -8], elbowR: [-60, 0, 0] }), { hips: [0, -0.02, 0] }),
-      k(0.48, P({ thighR: [-15, 0, 0], thighL: [-5, 0, 0], kneeL: [95, 0, 0], torso: [14, 0, 0], shoulderR: [-40, 0, -8], elbowR: [-60, 0, 0] }), { hips: [0, 0.05, 0] })]),
+    clip(root, 'idle', 2.4, [k(0, P({ thighL: [-6, 0, 0], kneeL: [10, 0, 0], thighR: [-4, 0, 0], kneeR: [8, 0, 0] }), { hips: [0, -0.01, 0] }), k(1.2, P({ torso: [3, 0, 0], neck: [0, 12, 0], head: [4, 6, 0], elbowR: [-38, 0, 0], thighL: [-8, 0, 0], kneeL: [14, 0, 0], thighR: [-6, 0, 0], kneeR: [12, 0, 0] }), { hips: [0, -0.022, 0] })]),
+    // patrulha: passo militar, bastão baixo e braço do escudo firme
+    gait(root, 'walk', { ...G, dur: 0.86, D: 1.2, duty: 0.6, fwd: 0.5, drop: -0.05, bob: 0.015, lift: 0.08, run: false, hipYaw: 5, hipRoll: 3, sway: 0.015, lean: 4, twist: 4,
+      arms: [{ shoulder: 'shoulderL', elbow: 'elbowL' }, { shoulder: 'shoulderR', elbow: 'elbowR' }], armSwing: 10, elbowBase: -28, elbowSwing: 8 }),
+    gait(root, 'run', { ...G, dur: 0.62, D: 2.6, duty: 0.34, fwd: 0.42, drop: -0.12, bob: 0.03, lift: 0.2, run: true, hipYaw: 9, hipRoll: 2, lean: 16, twist: 8,
+      arms: [{ shoulder: 'shoulderL', elbow: 'elbowL' }, { shoulder: 'shoulderR', elbow: 'elbowR' }], armSwing: 30, elbowBase: -60, elbowSwing: 20,
+      extra: () => ({ r: { shoulderR: [-40, 0, -10], elbowR: [-70, 0, 0] } }) }),
     clip(root, 'alert', 0.9, [k(0, P({})), k(0.3, P({ neck: [-10, 30, 0], torso: [-4, 10, 0], shoulderR: [-60, 0, -20], elbowR: [-80, 0, 0] })), k(0.6, P({ neck: [-10, -30, 0], torso: [-4, -10, 0], shoulderR: [-60, 0, -20], elbowR: [-80, 0, 0] })), k(0.9, P({ shoulderR: [-50, 0, -15], elbowR: [-70, 0, 0] }))], false),
     // Telegráfico: bastão levantado
     clip(root, 'windup', 0.6, [k(0, P({})), k(0.35, P({ shoulderR: [-175, 0, -20], elbowR: [-50, 0, 0], torso: [-12, 25, 0], neck: [-6, -15, 0], thighL: [-25, 0, 0], kneeL: [25, 0, 0], thighR: [20, 0, 0], kneeR: [15, 0, 0] }), { hips: [0, -0.04, 0] }), k(0.6, P({ shoulderR: [-180, 0, -22], elbowR: [-55, 0, 0], torso: [-14, 27, 0], neck: [-6, -15, 0], thighL: [-25, 0, 0], kneeL: [25, 0, 0], thighR: [20, 0, 0], kneeR: [15, 0, 0] }), { hips: [0, -0.04, 0] })], false),
-    clip(root, 'attack', 0.35, [k(0, P({ shoulderR: [-180, 0, -22], elbowR: [-55, 0, 0], torso: [-14, 27, 0], thighL: [-25, 0, 0], kneeL: [25, 0, 0], thighR: [20, 0, 0], kneeR: [15, 0, 0] }), { hips: [0, -0.04, 0] }), k(0.12, P({ shoulderR: [-60, 0, 5], elbowR: [-5, 0, 0], torso: [30, -20, 0], neck: [-20, 0, 0], thighL: [-45, 0, 0], kneeL: [60, 0, 0], thighR: [25, 0, 0], kneeR: [35, 0, 0] }), { hips: [0, -0.16, 0.1] }), k(0.35, P({ shoulderR: [-50, 0, 0], elbowR: [-10, 0, 0], torso: [26, -16, 0], thighL: [-40, 0, 0], kneeL: [55, 0, 0], thighR: [22, 0, 0], kneeR: [30, 0, 0] }), { hips: [0, -0.14, 0.08] })], false),
+    clip(root, 'attack', 0.35, [k(0, P({ shoulderR: [-180, 0, -22], elbowR: [-55, 0, 0], torso: [-14, 27, 0], thighL: [-25, 0, 0], kneeL: [25, 0, 0], thighR: [20, 0, 0], kneeR: [15, 0, 0] }), { hips: [0, -0.04, 0] }), k(0.12, P({ shoulderR: [-60, 0, 5], elbowR: [-5, 0, 0], torso: [30, -20, 0], neck: [-20, 0, 0], thighL: [-45, 0, 0], kneeL: [60, 0, 0], thighR: [25, 0, 0], kneeR: [35, 0, 0] }), { hips: [0, -0.16, 0.1] }, 'in'), k(0.35, P({ shoulderR: [-50, 0, 0], elbowR: [-10, 0, 0], torso: [26, -16, 0], thighL: [-40, 0, 0], kneeL: [55, 0, 0], thighR: [22, 0, 0], kneeR: [30, 0, 0] }), { hips: [0, -0.14, 0.08] })], false),
     clip(root, 'charge_windup', 0.7, [k(0, P({})), k(0.5, P({ shoulderR: [-90, 0, -10], elbowR: [-100, 0, 0], torso: [24, 0, 0], thighL: [-40, 0, 0], kneeL: [60, 0, 0], thighR: [30, 0, 0], kneeR: [40, 0, 0], shoulderL: [-30, 0, 30] }), { hips: [0, -0.15, -0.05] }), k(0.7, P({ shoulderR: [-92, 0, -10], elbowR: [-102, 0, 0], torso: [26, 0, 0], thighL: [-40, 0, 0], kneeL: [60, 0, 0], thighR: [30, 0, 0], kneeR: [40, 0, 0], shoulderL: [-30, 0, 30] }), { hips: [0, -0.15, -0.05] })], false),
     clip(root, 'charge', 0.5, [k(0, P({ shoulderR: [-90, 0, 0], elbowR: [-10, 0, 0], torso: [30, 0, 0], thighL: [-50, 0, 0], kneeL: [30, 0, 0], thighR: [40, 0, 0], kneeR: [60, 0, 0] })), k(0.25, P({ shoulderR: [-90, 0, 0], elbowR: [-5, 0, 0], torso: [30, 0, 0], thighR: [-50, 0, 0], kneeR: [30, 0, 0], thighL: [40, 0, 0], kneeL: [60, 0, 0] }))]),
     clip(root, 'recover', 0.6, [k(0, P({ torso: [26, -16, 0], shoulderR: [-50, 0, 0] }), { hips: [0, -0.12, 0.06] }), k(0.6, P({}), { hips: [0, 0, 0] })], false),

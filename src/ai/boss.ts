@@ -29,6 +29,7 @@ export class Boss implements Hurtable {
   private flash = 0; private mats: THREE.MeshStandardMaterial[] = [];
   addsSpawned = false;
   /** interpolação de render */
+  private walkSp = 0; private coreTele = false;
   private prevPos = new THREE.Vector3(); private prevHeading = Math.PI; private lift = 0; private prevLift = 0;
   onPhase: ((p: number) => void) | null = null;
   onDefeated: (() => void) | null = null;
@@ -208,6 +209,14 @@ export class Boss implements Hurtable {
     this.root.position.y = this.prevLift + (this.lift - this.prevLift) * a;
     let dh = this.heading - this.prevHeading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     this.root.rotation.y = this.prevHeading + dh * a;
+    if (this.anim.name === 'walk' && this.anim.current) {
+      const sp = Math.hypot(this.pos.x - this.prevPos.x, this.pos.z - this.prevPos.z) * 60;
+      this.walkSp += (sp - this.walkSp) * Math.min(1, dt * 8);
+      this.anim.current.timeScale = clamp(this.walkSp / 2.0, 0.35, 1.8);
+    }
+    // telegráfico: o núcleo/sensor acende em vermelho durante a preparação
+    if (this.coreMat && !this.flash && this.state === 'windup' && this.atk) { const k = clamp(this.t / SPEC[this.atk].windup, 0, 1); this.coreMat.emissive.setRGB(1, 0.25 + 0.4 * (1 - k), 0.1); this.coreMat.emissiveIntensity = 1.5 + k * 5 * (k > 0.7 ? (Math.sin(this.t * 40) > 0 ? 1 : 0.4) : 1); this.coreTele = true; }
+    else if (this.coreMat && this.coreTele && this.state !== 'windup') { this.coreMat.emissive.copy(this.coreMat.userData.baseEm); this.coreTele = false; }
     this.anim.update(dt);
   }
   private atkFrom = new THREE.Vector3();
