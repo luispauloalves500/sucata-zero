@@ -56,7 +56,10 @@ async function collectDrop(page, id) {
   if (d) { await tp(page, d.x, Math.max(0.1, d.y - 0.6), d.z, 0); await wait(page, 700); }
   return await has();
 }
-async function pressModule(page, a) { await S(page, (a) => __SZ.press(a, 80), a); await wait(page, 500); }
+async function pressModule(page, a) {
+  if (a === 'module') for (let i = 0; i < 40 && (await S(page, () => __SZ.ep2())).echoCd > 0; i++) await wait(page, 500); // espera a recarga do ECHO
+  for (let i = 0; i < 3; i++) { await S(page, (a) => __SZ.press(a, 80), a); await wait(page, 500); if (a !== 'module' || (await S(page, () => __SZ.ep2())).echoT > 0) break; }
+}
 async function interactIn(page, id) { await near(page, id, 1.2); const r = await S(page, () => __SZ.interactNearest()); await wait(page, 400); return r; }
 
 // ---------------------------------------------------------------- desktop
