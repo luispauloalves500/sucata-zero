@@ -198,7 +198,7 @@ export class Player {
     if (this.grounded) { this.airJumpUsed = false; this.gliding = false; }
     else if (stats.abilities.has('doubleJump') && !disabledInput && !this.busy && this.state !== 'block') {
       if (this.jumpBuffer > 0 && this.coyote <= 0 && !this.airJumpUsed) {
-        this.vel.y = Math.sqrt(2 * GRAVITY * 1.05 * stats.jumpMul); this.jumpBuffer = 0; this.airJumpUsed = true;
+        this.vel.y = Math.sqrt(2 * GRAVITY * 1.3 * stats.jumpMul); this.jumpBuffer = 0; this.airJumpUsed = true;
         this.setState('jump'); this.robot.play('jump', { fade: 0.04, restart: true });
         this.robot.boost = 1; this.ctx.audio.play('jump'); this.ctx.audio.play('zap', 0.25);
         this.ctx.fx.burst('electric', new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 14);

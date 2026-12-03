@@ -566,7 +566,7 @@ export function buildW03(scene: THREE.Scene, physics: Physics, quality: { propDe
     sp('b_e11a', 'E11', -10, 150, 'B', { patrol: [[-10, 144], [-4, 158]] }), sp('b_e11b', 'E11', 10, 232, 'B', { patrol: [[10, 226], [4, 240]] }),
     sp('b_e12a', 'E12', 12, 236, 'B'), sp('b_e14a', 'E14', 0, 220, 'B'), sp('b_e13a', 'E13', -16, 214, 'B'),
     sp('b_e15a', 'E15', -6, 244, 'B'), sp('b_e15b', 'E15', 8, 248, 'B'),
-    ...[['nur_w1', 'E15', 22, 126, 0], ['nur_w1', 'E15', 30, 126, 1], ['nur_w2', 'E15', 20, 158, 2], ['nur_w2', 'E15', 28, 160, 3], ['nur_w2', 'E11', 32, 150, 4], ['nur_w3', 'E15', 18, 128, 5], ['nur_w3', 'E15', 32, 132, 6], ['nur_w3', 'E15', 24, 160, 7], ['nur_w3', 'E11', 14, 146, 8]].map(([g, d, x, z, i]) => sp('up_' + g + '_' + i, d as string, x as number, z as number, 'B', { group: g as string, noCall: true })),
+    ...[['nur_w1', 'E15', 22, 131, 0], ['nur_w1', 'E15', 30, 131, 1], ['nur_w2', 'E15', 20, 158, 2], ['nur_w2', 'E15', 28, 160, 3], ['nur_w2', 'E11', 32, 150, 4], ['nur_w3', 'E15', 18, 131, 5], ['nur_w3', 'E15', 32, 132, 6], ['nur_w3', 'E15', 24, 160, 7], ['nur_w3', 'E11', 14, 146, 8]].map(([g, d, x, z, i]) => sp('up_' + g + '_' + i, d as string, x as number, z as number, 'B', { group: g as string, noCall: true })),
     sp('c_e11a', 'E11', 0, 280, 'C', { y: 0.9, bounds: [-4, 276, 4, 285] }),
     sp('c_e13a', 'E13', 9, 324, 'C', { y: 0.9 }), sp('c_e13b', 'E13', -16, 366, 'C', { y: 0.9 }), sp('c_e13c', 'E13', -4, 392, 'C', { y: 0.9 }),
     sp('c_e12a', 'E12', 40, 334, 'C', { y: 4.5, bounds: [36, 333, 44, 343] }), sp('c_e12b', 'E12', -43, 376, 'C', { y: 4.5, bounds: [-45, 373, -41, 383] }),

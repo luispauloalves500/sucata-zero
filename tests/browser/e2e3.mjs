@@ -70,7 +70,7 @@ const gateOpen = (page, id) => S(page, (id) => __SZ.gate(id), id);
   await wait(page, 2500); await shot(page, '60-w3-chegada');
   // geometria: alturas de plataformas e rampas (sem itens enterrados nem buracos)
   {
-    const probes = [[0, 0, 10, 0], [0, 0.9, 280, 0.9], [-8, 0.9, 290, 0.9], [-17, 0.9, 300, 0.9], [-7, 0.9, 313, 0.9], [3, 0.9, 325, 0.9], [12, 0.9, 338, 0.9], [1, 0.9, 351, 0.9], [-11, 0.9, 364, 0.9], [-19, 0.9, 378, 0.9], [-9, 0.9, 391, 0.9], [0, 0.9, 403, 0.9], [-43, 4.5, 301, 4.5], [40, 4.5, 338, 4.5], [-43, 4.5, 378, 4.5], [-23, 0.9, 478, 0.9], [23, 0.9, 478, 0.9], [-40, 0.9, 478, 0.9], [41, 0.9, 480, 0.9], [0, 0.9, 574, 0.9], [-14, 0.9, 598, 0.9], [14, 0.9, 598, 0.9], [0, 0.9, 619, 0.9], [0, 2.2, 661, 2.2], [0, 4.4, 671, 4.4], [0, 0, 646, 0], [-26.5, 1.0, 156, 1.0], [-15, 0, 100, 0]];
+    const probes = [[0, 0, 10, 0], [0, 0.9, 280, 0.9], [-8, 0.9, 290, 0.9], [-17, 0.9, 300, 0.9], [-7, 0.9, 313, 0.9], [3, 0.9, 325, 0.9], [12, 0.9, 338, 0.9], [1, 0.9, 351, 0.9], [-11, 0.9, 364, 0.9], [-19, 0.9, 378, 0.9], [-9, 0.9, 391, 0.9], [0, 0.9, 403, 0.9], [-43, 4.5, 301, 4.5], [40, 4.5, 338, 4.5], [-43, 4.5, 378, 4.5], [-23, 0.9, 478, 0.9], [23, 0.9, 478, 0.9], [-40, 0.9, 478, 0.9], [41, 0.9, 485, 0.9], [0, 0.9, 574, 0.9], [-14, 0.9, 598, 0.9], [14, 0.9, 598, 0.9], [0, 0.9, 619, 0.9], [0, 2.2, 661, 2.2], [0, 4.4, 671, 4.4], [3, 0, 646, 0], [-26.5, 1.0, 156, 1.0], [-15, 0, 100, 0]];
     const bad = [];
     for (const [x, , z, want] of probes) { const h = await S(page, ([x, z]) => __SZ.ray(x + 2000, 20, z), [x, z]); if (h === null || Math.abs((20 - h) - want) > 0.2) bad.push(`${x},${z}: ${h === null ? 'nulo' : (20 - h).toFixed(2)} ≠ ${want}`); }
     ok('geometria: topos de plataformas e chão nos pontos-chave', bad.length === 0, bad.join('; '));
@@ -208,6 +208,9 @@ const gateOpen = (page, id) => S(page, (id) => __SZ.gate(id), id);
   await tp(page, OFF + 40, 0.9, 505, 0); await wait(page, 800);
   await interactIn(page, 'leak_4', 1.6);
   ok('S05: vazamento 4', (await flags(page))['used:leak_4'] === true);
+  await tp(page, OFF + 31, 0.1, 241, 0); await wait(page, 800);
+  await interactIn(page, 'leak_2', 1.6);
+  ok('S05: vazamento 2 (estufa)', (await flags(page))['used:leak_2'] === true);
   await tp(page, OFF + 40, 0.9, 470, 0); await wait(page, 300);
   await S(page, () => __SZ.givePart('P05')); await S(page, () => __SZ.equipItem('P05')); await wait(page, 1000);
   await S(page, () => __SZ.killAll());
