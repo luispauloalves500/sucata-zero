@@ -1,11 +1,12 @@
 // Inimigos do Mundo 1, chefe O COMPACTADOR, FERRO-7 e PÍXEL — rigs rígidos + clipes.
 import * as THREE from 'three';
 import { LOCO_SPEED2 } from './enemies2';
+import { LOCO_SPEED3 } from './enemies3';
 import { PAL, mat, mesh, node, rbox, cyl, sph, tor, cone, rivets, hose, clip, gait, type ModelAsset, type Key, type V3, type Ease } from './kit';
 
 /** Velocidade (m/s) em que cada ciclo de locomoção foi autorado: o runtime escala o clipe para os pés não deslizarem. */
 export const LOCO_SPEED: Record<string, { walk?: number; run?: number }> = {
-  e01: { walk: 2.0 }, e02: { walk: 1.2 / 0.86, run: 2.6 / 0.62 }, e03: { walk: 1.6 }, e04: { walk: 2.0 }, b01: { walk: 2.0 }, ...LOCO_SPEED2,
+  e01: { walk: 2.0 }, e02: { walk: 1.2 / 0.86, run: 2.6 / 0.62 }, e03: { walk: 1.6 }, e04: { walk: 2.0 }, b01: { walk: 2.0 }, ...LOCO_SPEED2, ...LOCO_SPEED3,
 };
 
 const k = (t: number, r: Key['r'], p?: Key['p'], e?: Ease): Key => ({ t, r, p, e });

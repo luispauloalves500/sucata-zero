@@ -22,6 +22,8 @@ export class Enemy implements Hurtable {
   private cooldowns = new Map<string, number>();
   private atk: EnemyAttack | null = null; private atkDir = new THREE.Vector3(); private atkTarget = new THREE.Vector3(); private hitDone = false; private multiT = 0;
   private hover = 0; private groundY = 0; private groundT = 0;
+  /** névoa de um Guarda-Estufa protege este inimigo até buffUntil */
+  buffUntil = 0; buffedBy: Enemy | null = null; private rootSegs: { x: number; z: number; done: boolean }[] = []; private mistPool = 0; private mistBuff = 0;
   private flash = 0; private emissive: THREE.MeshStandardMaterial[] = [];
   deadT = 0; removed = false;
   stolen = 0; callT = -1;
@@ -72,13 +74,15 @@ export class Enemy implements Hurtable {
     if (d.weakBack) { const f = this.fwd(); if (f.dot(h.dir) > 0.35) { amount *= 1.6; weak = true; } }
     let guarded = false;
     if (d.frontGuard && this.state !== 'stagger' && this.state !== 'dead') { const f = this.fwd(); if (f.dot(h.dir) < -0.3) { amount *= d.frontGuard; guarded = true; } }
+    let shielded = false;
+    if (this.buffedBy && this.buffUntil > this.ctx.time && this.buffedBy.alive && this.buffedBy.state !== 'stagger' && this.buffedBy.state !== 'dead') { amount *= 0.5; shielded = true; }
     if (this.state === 'stagger') amount *= 1.25;
     amount = Math.max(1, Math.round(amount));
     this.hp -= amount;
     this.lastHitT = this.ctx.time;
     this.flash = 1;
     this.awareness = 1;
-    this.ctx.damageNumber(this.lockPoint(new THREE.Vector3()), amount, h.crit || weak, weak ? '#ffe14a' : guarded ? '#9fb4c8' : undefined);
+    this.ctx.damageNumber(this.lockPoint(new THREE.Vector3()), amount, h.crit || weak, weak ? '#ffe14a' : guarded ? '#9fb4c8' : shielded ? '#7dff9a' : undefined);
     if (guarded) { this.ctx.audio.play('block', 0.5); this.ctx.fx.burst('sparks', this.lockPoint(new THREE.Vector3()), 6, h.dir); }
     this.ctx.audio.play(h.heavy ? 'hitHeavy' : 'hit'); if (h.crit) this.ctx.audio.play('crit');
     this.ctx.fx.burst(h.heavy ? 'heavy' : 'hit', this.lockPoint(new THREE.Vector3()), h.heavy ? 22 : 12, h.dir);
@@ -317,6 +321,17 @@ export class Enemy implements Hurtable {
     else if (a.kind === 'charge') { const d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); const ang = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); const L = Math.min(12, (a.speed ?? 8) * a.active); tele.rect(this.pos.x + Math.sin(ang) * L / 2, this.pos.z + Math.cos(ang) * L / 2, a.radius * 2, L, ang, dur, col); void d; }
     else if (a.kind === 'spin') tele.circle(this.pos.x, this.pos.z, a.radius + 0.4, dur, col, true);
     else if (a.kind === 'beam') tele.circle(p.pos.x, p.pos.z, a.radius, dur + a.active, col, false);
+    else if (a.kind === 'lob') tele.circle(p.pos.x, p.pos.z, a.radius, dur + a.active, col, false);
+    else if (a.kind === 'mist') tele.circle(this.pos.x, this.pos.z, 4.2, dur, col, true);
+    else if (a.kind === 'roots') {
+      this.rootSegs = [];
+      const ang = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z); const d = Math.min(a.range, Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) + 2);
+      for (let i = 0, r = 1.8; r < d + 0.1 && i < 6; i++, r += 2.4) {
+        const sx = this.pos.x + Math.sin(ang) * r, sz = this.pos.z + Math.cos(ang) * r;
+        this.rootSegs.push({ x: sx, z: sz, done: false });
+        setTimeout(() => { if (this.alive && this.atk === a) tele.circle(sx, sz, a.radius, Math.max(0.2, dur - i * 0.12), col, true); }, i * 110);
+      }
+    }
     this.ctx.audio.play(a.telegraph === 'red' ? 'charge' : 'telegraph', 0.7);
     if (a.kind === 'spin') this.ctx.audio.play('saw', 0.6);
   }
@@ -326,6 +341,18 @@ export class Enemy implements Hurtable {
     this.anim.play(a.attackClip, { fade: 0.05, restart: true, loop: a.kind === 'spin' || a.kind === 'charge', speed: a.kind === 'leap' ? 1.3 : 1 });
     if (a.kind === 'leap') { const p = this.ctx.player; this.atkTarget.set(p.pos.x, p.pos.y, p.pos.z); this.leapFrom = this.pos.clone(); }
     if (a.kind === 'beam') this.ctx.audio.play('beam');
+    if (a.kind === 'lob') {
+      const from = new THREE.Vector3(this.pos.x, this.pos.y + this.height * 0.9, this.pos.z), to = new THREE.Vector3(this.atkTarget.x, this.atkTarget.y + 0.1, this.atkTarget.z);
+      this.ctx.audio.play('beam', 0.5);
+      this.ctx.hazards.lob(from, to, a.active, a.radius, () => {
+        if (!this.alive) return;
+        const p2 = this.ctx.player;
+        this.ctx.fx.burst('smoke', new THREE.Vector3(to.x, 0.3, to.z), 14); this.ctx.audio.play('explode', 0.35);
+        if (Math.hypot(p2.pos.x - to.x, p2.pos.z - to.z) < a.radius + 0.3 && p2.pos.y < to.y + 1.4) p2.applyDamage({ amount: this.def.attack * a.damage, stagger: a.stagger, type: a.type, blockable: false, from: new THREE.Vector3(to.x, 0, to.z), source: this.id });
+        this.ctx.hazards.pool(to.x, to.z, a.radius * 0.95, 5.5, 'acid', 22, Math.max(0, to.y - 0.1));
+      });
+    }
+    if (a.kind === 'mist') { this.mistPool = 0; this.mistBuff = 0; this.ctx.audio.play('telegraph', 0.5); }
     if (a.kind === 'charge') this.fwd(this.atkDir);
   }
   private leapFrom = new THREE.Vector3();
@@ -335,6 +362,7 @@ export class Enemy implements Hurtable {
       const d = Math.hypot(p.pos.x - cx, p.pos.z - cz);
       if (d > r + 0.35 || Math.abs(p.pos.y + 0.8 - cy) > 1.6) return false;
       const ok = p.applyDamage({ amount: this.def.attack * a.damage * mult, stagger: a.stagger, type: a.type, blockable: a.blockable, from: this.pos.clone(), source: this.id });
+      if (ok && a.drain) { this.ctx.drainEnergy(a.drain); this.ctx.fx.burst('electric', this.ctx.player.center(), 8); }
       if (ok && this.def.steals) { const s = Math.min(12, this.ctx.state.inventory.materials.scrap); if (s > 0) { this.ctx.state.inventory.materials.scrap -= s; this.stolen += s; this.ctx.audio.play('steal'); this.ctx.events.emit('TOAST', { text: `Drone roubou ${s} sucata! Derrube-o para recuperar.`, kind: 'warn' }); } }
       return true;
     };
@@ -366,6 +394,32 @@ export class Enemy implements Hurtable {
         this.moveToward(p.pos.x, p.pos.z, a.speed ?? 2, dt, false);
         this.multiT -= dt;
         if (this.multiT <= 0) { this.multiT = 0.3; hitPlayer(this.pos.x, this.pos.y + 0.6, this.pos.z, a.radius); this.ctx.fx.burst('sparks', new THREE.Vector3(this.pos.x, this.pos.y + 0.5, this.pos.z), 5); }
+        if (this.t >= a.active) this.endActive();
+        break;
+      }
+      case 'lob':
+        this.heading = dampAngle(this.heading, Math.atan2(this.atkTarget.x - this.pos.x, this.atkTarget.z - this.pos.z), 6, dt);
+        if (this.t >= a.active) this.endActive();
+        break;
+      case 'roots': {
+        this.heading = dampAngle(this.heading, Math.atan2(this.atkTarget.x - this.pos.x, this.atkTarget.z - this.pos.z), 6, dt);
+        this.rootSegs.forEach((sg, i) => {
+          if (sg.done || this.t < i * 0.2) return;
+          sg.done = true;
+          this.ctx.fx.burst('electric', new THREE.Vector3(sg.x, 0.3, sg.z), 16); this.ctx.fx.burst('debris', new THREE.Vector3(sg.x, 0.2, sg.z), 6);
+          this.ctx.audio.play('zap', 0.45); this.ctx.shake(0.1);
+          if (!this.hitDone && hitPlayer(sg.x, p.pos.y + 0.8, sg.z, a.radius)) this.hitDone = true;
+        });
+        if (this.t >= a.active) this.endActive();
+        break;
+      }
+      case 'mist': {
+        this.mistPool -= dt; this.mistBuff -= dt;
+        if (this.mistPool <= 0) { this.mistPool = 1.0; this.ctx.hazards.pool(this.pos.x, this.pos.z, 3.2, 3.2, 'spore', 15); this.ctx.audio.play('steal', 0.25); }
+        if (this.mistBuff <= 0) {
+          this.mistBuff = 0.4;
+          for (const t of this.ctx.targets()) if (t !== this && t instanceof Enemy && t.alive && t.pos.distanceTo(this.pos) < 10) { t.buffedBy = this; t.buffUntil = this.ctx.time + 1.6; }
+        }
         if (this.t >= a.active) this.endActive();
         break;
       }

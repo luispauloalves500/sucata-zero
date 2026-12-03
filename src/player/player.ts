@@ -23,9 +23,10 @@ export class Player {
   state: PState = 'idle';
   stateT = 0;
   grounded = true;
+  /** multiplicador de velocidade do terreno (lama etc.) definido pelo mundo */ envSpeed = 1; airJumpUsed = false; gliding = false;
   private coyote = 0; private jumpBuffer = 0; private fallStartY = 0;
   hp = 100; en = 100; heat = 0; stab = 60;
-  private enIdle = 0; private stabIdle = 0; private heatLock = 0;
+  enIdle = 0; private stabIdle = 0; private heatLock = 0;
   private iframes = 0; private invulnUntil = 0;
   // combate
   attack: AttackDef | null = null; private comboIdx = 0; private comboT = 0; private bufferedAttack = 0; private bufferedHeavy = 0;
@@ -167,7 +168,7 @@ export class Player {
       case 'land': if (this.stateT > 0.18) { this.setState('idle'); this.robot.release(0.2); } // continua para mover
       // eslint-disable-next-line no-fallthrough
       default: {
-        const max = (this.sprinting ? SPRINT : WALK) * stats.speedMul * (this.blockHeld ? 0.35 : 1) * (this.state === 'land' ? 0.5 : 1);
+        const max = (this.sprinting ? SPRINT : WALK) * stats.speedMul * this.envSpeed * (this.blockHeld ? 0.35 : 1) * (this.state === 'land' ? 0.5 : 1);
         const target = want.clone().multiplyScalar(max * mag);
         const slide = stats.abilities.has('slide'), tread = stats.abilities.has('tread');
         const accel = this.grounded ? (slide ? (mag > 0.01 ? 13 : 5) : tread ? (mag > 0.01 ? 18 : 40) : (mag > 0.01 ? 22 : 26)) : 8;
@@ -192,6 +193,20 @@ export class Player {
       this.setState('jump'); this.robot.play('jump', { fade: 0.06 });
       this.ctx.audio.play('jump'); this.ctx.fx.burst('dust', this.pos, 5);
       this.fallStartY = this.pos.y;
+    }
+    // salto duplo (Propulsores VENTO) e planeio curto segurando o salto
+    if (this.grounded) { this.airJumpUsed = false; this.gliding = false; }
+    else if (stats.abilities.has('doubleJump') && !disabledInput && !this.busy && this.state !== 'block') {
+      if (this.jumpBuffer > 0 && this.coyote <= 0 && !this.airJumpUsed) {
+        this.vel.y = Math.sqrt(2 * GRAVITY * 1.05 * stats.jumpMul); this.jumpBuffer = 0; this.airJumpUsed = true;
+        this.setState('jump'); this.robot.play('jump', { fade: 0.04, restart: true });
+        this.robot.boost = 1; this.ctx.audio.play('jump'); this.ctx.audio.play('zap', 0.25);
+        this.ctx.fx.burst('electric', new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 14);
+        this.ctx.fx.burst('dust', this.pos, 6);
+        this.fallStartY = this.pos.y;
+      }
+      this.gliding = this.airJumpUsed && this.vel.y < -2.2 && input.isHeld('jump');
+      if (this.gliding) { this.vel.y = Math.max(this.vel.y, -2.2); this.robot.boost = Math.max(this.robot.boost, 0.55); this.fallStartY = this.pos.y; }
     }
     // gravidade
     this.vel.y -= GRAVITY * dt;
@@ -417,6 +432,14 @@ export class Player {
     if (this.stab <= 0) { this.stab = 60; this.setState('stagger'); this.robot.play('hit', { fade: 0.04, restart: true, speed: 0.4 }); this.vel.x = away.x * 6 * kb; this.vel.z = away.z * 6 * kb; }
     else if (this.state !== 'pull') { this.setState('hit'); this.robot.play('hit', { fade: 0.04, restart: true }); this.vel.x = away.x * 3.5 * kb; this.vel.z = away.z * 3.5 * kb; }
     return true;
+  }
+  /** dano tóxico contínuo (exposição ≥ 100): sem empurrão nem atordoamento */
+  applyToxic(amount: number) {
+    if (this.hp <= 0 || this.state === 'disabled') return;
+    this.hp -= amount; this.hurtFlash = Math.max(this.hurtFlash, 0.6);
+    this.ctx.events.emit('DAMAGE_APPLIED', { target: 'player', amount, crit: false, blocked: false });
+    this.ctx.audio.play('hurt', 0.5); this.ctx.fx.burst('smoke', this.center(), 5);
+    if (this.hp <= 0) this.die();
   }
   parried: string | null = null;
   private plateChecked = false;

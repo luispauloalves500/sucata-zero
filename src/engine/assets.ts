@@ -54,7 +54,7 @@ export class Assets {
   }
 }
 
-const KEEP = /^(eye|batonTip|exhaust|weak|sawHub|coreGlow|beamer|lens|torch|stub_spark|fist[LR]|signal|visor|headlight|weakAxle|muzzle)/;
+const KEEP = /^(eye|batonTip|exhaust|weak|sawHub|coreGlow|beamer|lens|torch|stub_spark|fist[LR]|signal|visor|headlight|weakAxle|muzzle|pulse|anim_)/;
 
 /** junta malhas estáticas sob cada nó animado, por material — reduz draw calls ~5-10x */
 export function optimizeRig(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
@@ -73,6 +73,7 @@ function mergeStatic(owner: THREE.Object3D, animated: Set<string>, keep: RegExp)
   const visit = (o: THREE.Object3D) => {
     for (const c of o.children) {
       if (animated.has(c.name) && c !== owner) continue; // outro nó animado: ele mesmo cuida
+      if (/^anim_/.test(c.name)) continue; // nós animados por código (hélices, rodas): preservados
       const m = c as THREE.Mesh;
       if (m.isMesh && !keep.test(m.name) && !Array.isArray(m.material) && m.children.length === 0) {
         const g = m.geometry.clone();
@@ -100,6 +101,6 @@ function mergeStatic(owner: THREE.Object3D, animated: Set<string>, keep: RegExp)
     owner.add(mesh);
   }
   // remove nós vazios restantes
-  const prune = (o: THREE.Object3D) => { for (const c of [...o.children]) { prune(c); if (!(c as THREE.Mesh).isMesh && c.children.length === 0 && !animated.has(c.name) && !/SOCKET|hook|radar|shield|fist|hammer|drum/.test(c.name)) o.remove(c); } };
+  const prune = (o: THREE.Object3D) => { for (const c of [...o.children]) { prune(c); if (!(c as THREE.Mesh).isMesh && c.children.length === 0 && !animated.has(c.name) && !/SOCKET|hook|radar|shield|fist|hammer|drum|^anim_/.test(c.name)) o.remove(c); } };
   prune(owner);
 }

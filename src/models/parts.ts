@@ -20,6 +20,18 @@ const M = () => ({
   redGlow: mat('red_glow', PAL.red, { emissive: PAL.red, ei: 2.4, rough: 0.3, metal: 0 }),
 });
 
+
+/** roda com marcador de aro — gira em código (nó anim_tread_*) */
+function wheel(parent: THREE.Object3D, name: string, pos: V3, r: number, w: number, bodyMat: THREE.Material, markMat: THREE.Material) {
+  const n = node(name, pos, parent);
+  n.add(mesh(cyl(r, r, w, 14), bodyMat, [0, 0, 0], [0, 0, Math.PI / 2]));
+  n.add(mesh(rbox(w + 0.004, r * 0.35, r * 0.5, 0.004), markMat, [0, r * 0.8, 0]));
+  n.add(mesh(rbox(w + 0.004, r * 0.5, r * 0.35, 0.004), markMat, [0, 0, r * 0.8]));
+  return n;
+}
+/** material de brilho pulsante (único por peça, para o código animar a intensidade) */
+function pulseMat(name: string, color: number) { return mat(name, color, { emissive: color, ei: 1.6, rough: 0.3, metal: 0 }); }
+
 function part(id: string): THREE.Object3D { return node(id); }
 function sock(p: THREE.Object3D, s: string): THREE.Object3D { return node(`${p.name}__${s}`, [0, 0, 0], p); }
 
@@ -255,10 +267,10 @@ function treadsLegs(): THREE.Object3D { // Esteiras LAGARTA
     // módulo de esteira: carcaça longa, rodas e correia
     ft.add(mesh(rbox(0.19, 0.07, 0.46, 0.03), m.steelDark, [0, 0.0, 0.07]));
     ft.add(mesh(rbox(0.2, 0.075, 0.5, 0.035), m.rubber, [0, -0.04, 0.07]));
-    for (let i = 0; i < 4; i++) ft.add(mesh(cyl(0.04, 0.04, 0.215, 12), m.steel, [0, -0.035, -0.12 + i * 0.13], [0, 0, Math.PI / 2]));
+    for (let i = 0; i < 4; i++) wheel(ft, `anim_tread_xp_${s}${i}`, [0, -0.035, -0.12 + i * 0.13], 0.04, 0.215, m.steel, m.amberGlow);
     for (let i = 0; i < 7; i++) ft.add(mesh(rbox(0.2, 0.012, 0.025, 0.004), m.steelDark, [0, -0.077, -0.12 + i * 0.065]));
-    ft.add(mesh(cyl(0.05, 0.05, 0.22, 12), m.rubber, [0, -0.02, 0.3], [0, 0, Math.PI / 2]));
-    ft.add(mesh(cyl(0.05, 0.05, 0.22, 12), m.rubber, [0, -0.02, -0.17], [0, 0, Math.PI / 2]));
+    wheel(ft, `anim_tread_xp_${s}f`, [0, -0.02, 0.3], 0.05, 0.22, m.rubber, m.hazard);
+    wheel(ft, `anim_tread_xp_${s}b`, [0, -0.02, -0.17], 0.05, 0.22, m.rubber, m.hazard);
     ft.add(mesh(rbox(0.12, 0.03, 0.04, 0.01), m.amberGlow, [0, 0.03, 0.27]));
   }
   return p;
@@ -275,8 +287,8 @@ function skatesLegs(): THREE.Object3D { // Patins Magnéticos
     const ft = sock(p, `SOCKET_LEG_${s}_FOOT`);
     ft.add(mesh(rbox(0.14, 0.07, 0.24, 0.03), m.dark, [0, -0.02, 0.035]));
     ft.add(mesh(rbox(0.12, 0.03, 0.36, 0.012), m.steel, [0, -0.065, 0.05]));
-    ft.add(mesh(rbox(0.1, 0.012, 0.3, 0.004), m.cyan, [0, -0.082, 0.05]));
-    for (const dz of [-0.07, 0.17]) ft.add(mesh(cyl(0.035, 0.035, 0.15, 10), m.joint, [0, -0.05, dz], [0, 0, Math.PI / 2]));
+    ft.add(mesh(rbox(0.1, 0.012, 0.3, 0.004), pulseMat('cyan_pulse', 0x39f0ff), [0, -0.082, 0.05], [0, 0, 0], 'pulse_skate'));
+    for (const dz of [-0.07, 0.17]) wheel(ft, `anim_tread_xp_${s}${dz > 0 ? 'f' : 'b'}`, [0, -0.05, dz], 0.035, 0.15, m.joint, m.cyan);
     ft.add(mesh(rbox(0.12, 0.03, 0.05, 0.01), m.cyan, [0, 0.0, 0.17]));
   }
   return p;
@@ -325,10 +337,93 @@ function P27(): THREE.Object3D {
   return p;
 }
 
+
+// ---------------- Episódio 3 — Pântano Químico ----------------
+const SKY = 0x9fd4e8;
+function windLegs(): THREE.Object3D { // Propulsores VENTO — turbinas animadas e chamas
+  const m = M(); const p = part('P21');
+  const skyM = mat('vento_sky', 0x6fa8c4, { rough: 0.4, metal: 0.6 });
+  const whiteM = mat('vento_white', 0xdfe8ec, { rough: 0.45, metal: 0.35 });
+  const flameM = mat('vento_flame', 0xa8f2ff, { emissive: 0x6fe0ff, ei: 3.2, rough: 0.3, metal: 0 });
+  for (const s of ['L', 'R']) {
+    const sx = s === 'L' ? 1 : -1;
+    const t = sock(p, `SOCKET_LEG_${s}_THIGH`);
+    t.add(mesh(rbox(0.13, 0.27, 0.14, 0.04), whiteM, [0, -0.17, 0]));
+    t.add(mesh(rbox(0.135, 0.04, 0.145, 0.012), skyM, [0, -0.05, 0]));
+    t.add(mesh(rbox(0.03, 0.18, 0.03, 0.01), m.cyan, [0.072 * sx, -0.17, 0.02]));
+    const sh = sock(p, `SOCKET_LEG_${s}_SHIN`);
+    sh.add(mesh(rbox(0.11, 0.24, 0.12, 0.03), skyM, [0, -0.14, 0]));
+    // turbina traseira: carcaça, hélice animada e bocal
+    sh.add(mesh(cyl(0.075, 0.075, 0.2, 14), m.steelDark, [0, -0.12, -0.13]));
+    sh.add(mesh(tor(0.078, 0.012, 6, 18), m.steel, [0, -0.02, -0.13], [Math.PI / 2, 0, 0]));
+    const fan = node(`anim_spin_yp_${s}`, [0, -0.01, -0.13], sh);
+    fan.add(mesh(cyl(0.016, 0.016, 0.03, 8), m.copper, [0, 0, 0]));
+    for (let i = 0; i < 4; i++) fan.add(mesh(rbox(0.13, 0.008, 0.032, 0.003), m.steel, [0, 0, 0], [0.25, (i * Math.PI) / 2, 0]));
+    sh.add(mesh(cone(0.07, 0.1, 14), m.steelDark, [0, -0.27, -0.13], [Math.PI, 0, 0]));
+    const fl = node(`anim_flame_yp_${s}`, [0, -0.32, -0.13], sh);
+    fl.add(mesh(cone(0.045, 0.2, 10), flameM, [0, -0.1, 0], [Math.PI, 0, 0], 'flame_core'));
+    sh.add(mesh(rbox(0.1, 0.02, 0.1, 0.006), m.hazard, [0, -0.2, 0.0]));
+    const ft = sock(p, `SOCKET_LEG_${s}_FOOT`);
+    ft.add(mesh(rbox(0.15, 0.08, 0.24, 0.03), whiteM, [0, -0.02, 0.035]));
+    ft.add(mesh(rbox(0.155, 0.025, 0.25, 0.01), m.rubber, [0, -0.06, 0.035]));
+    ft.add(mesh(rbox(0.13, 0.035, 0.06, 0.012), m.joint, [0, 0.0, -0.075]));
+    ft.add(mesh(rbox(0.1, 0.02, 0.04, 0.008), pulseMat('vento_pulse', SKY), [0, 0.0, 0.16], [0, 0, 0], 'pulse_vento'));
+    const fl2 = node(`anim_flame_yp_${s}f`, [0, -0.07, -0.09], ft);
+    fl2.add(mesh(cone(0.028, 0.12, 8), flameM, [0, -0.06, 0], [Math.PI, 0, 0], 'flame_small'));
+  }
+  return p;
+}
+function amberBody(): THREE.Object3D { // Carcaça ÂMBAR — resina que pulsa, aletas de ventilação móveis
+  const m = M(); const p = part('P25');
+  const amberM = mat('ambar_resin', 0xd88a1c, { rough: 0.28, metal: 0.35 });
+  const amber2 = mat('ambar_dark', 0x7a4a12, { rough: 0.5, metal: 0.5 });
+  const t = sock(p, 'SOCKET_TORSO');
+  t.add(mesh(rbox(0.52, 0.42, 0.35, 0.09), amberM, [0, 0.27, 0]));
+  t.add(mesh(rbox(0.38, 0.14, 0.04, 0.03), m.dark, [0, 0.38, 0.17]));
+  t.add(mesh(rbox(0.54, 0.05, 0.37, 0.015), amber2, [0, 0.1, 0]));
+  t.add(mesh(rbox(0.54, 0.05, 0.37, 0.015), amber2, [0, 0.43, 0]));
+  // cristais de resina nos ombros e janela de núcleo pulsante
+  for (const sx of [1, -1]) {
+    t.add(mesh(cone(0.05, 0.16, 6), mat('ambar_crystal', 0xffc25a, { emissive: 0xff9a1c, ei: 1.2, rough: 0.2, metal: 0.1 }), [0.29 * sx, 0.54, 0.02], [0, 0, -0.35 * sx]));
+    t.add(mesh(rbox(0.1, 0.07, 0.17, 0.03), amber2, [0.28 * sx, 0.47, 0]));
+  }
+  t.add(mesh(rbox(0.2, 0.15, 0.03, 0.02), pulseMat('ambar_pulse', 0xffa62b), [0, 0.27, 0.176], [0, 0, 0], 'pulse_ambar'));
+  t.add(mesh(tor(0.1, 0.012, 6, 20), m.copper, [0, 0.27, 0.178]));
+  // mochila-filtro com aletas que abrem e fecham
+  t.add(mesh(rbox(0.34, 0.32, 0.12, 0.03), amber2, [0, 0.28, -0.2]));
+  for (let i = 0; i < 4; i++) {
+    const f = node(`anim_flap_xp_${i}`, [0, 0.17 + i * 0.07, -0.27], t);
+    f.add(mesh(rbox(0.3, 0.02, 0.05, 0.006), amberM, [0, 0, -0.02]));
+  }
+  t.add(mesh(cyl(0.04, 0.04, 0.12, 10), m.steelDark, [0.12, 0.5, -0.2]));
+  t.add(mesh(cyl(0.028, 0.028, 0.02, 10), m.amberGlow, [0.12, 0.565, -0.2]));
+  const h = sock(p, 'SOCKET_HIPS');
+  h.add(mesh(rbox(0.34, 0.15, 0.24, 0.05), m.dark, [0, -0.02, 0]));
+  h.add(mesh(rbox(0.36, 0.04, 0.26, 0.015), amberM, [0, 0.05, 0]));
+  return p;
+}
+function maskHead(): THREE.Object3D { // Máscara Filtrante — ventoinha giratória no filtro
+  const m = M(); const p = part('P05'); const h = sock(p, 'SOCKET_HEAD');
+  headBase(h, m);
+  h.add(mesh(rbox(0.22, 0.045, 0.02, 0.018), m.cyan, [0, 0.165, 0.157], [0, 0, 0], 'eye'));
+  h.add(mesh(rbox(0.26, 0.09, 0.07, 0.03), m.steelDark, [0, 0.07, 0.155]));
+  for (const sx of [1, -1]) {
+    h.add(mesh(cyl(0.062, 0.062, 0.08, 14), m.steel, [0.115 * sx, 0.06, 0.17], [Math.PI / 2, 0, 0]));
+    h.add(mesh(tor(0.06, 0.01, 6, 16), m.hazard, [0.115 * sx, 0.06, 0.212]));
+    const fan = node(`anim_spin_zp_${sx > 0 ? 'L' : 'R'}`, [0.115 * sx, 0.06, 0.205], h);
+    for (let i = 0; i < 3; i++) fan.add(mesh(rbox(0.1, 0.012, 0.006, 0.002), m.dark, [0, 0, 0], [0, 0, (i * Math.PI) / 3]));
+    fan.add(mesh(cyl(0.012, 0.012, 0.014, 8), m.copper, [0, 0, 0], [Math.PI / 2, 0, 0]));
+  }
+  h.add(mesh(cyl(0.006, 0.006, 0.16, 6), m.joint, [-0.1, 0.34, -0.06]));
+  h.add(mesh(sph(0.018, 8, 6), mat('green_glow', 0x40ff7a, { emissive: 0x40ff7a, ei: 2.0, rough: 0.3, metal: 0 }), [-0.1, 0.43, -0.06]));
+  return p;
+}
+
 export const PART_BUILDERS: Record<string, () => THREE.Object3D> = {
   P01, P02, P03, P04, P06, P07, P08, P09, P11, P12, P13, P14,
   P17: () => legs('P17', false), P18: () => legs('P18', true), P19: treadsLegs, P20: skatesLegs,
   P23: () => body('P23', false), P24: () => body('P24', true), P27,
+  P21: windLegs, P25: amberBody, P05: maskHead,
 };
 
 export function buildParts(): THREE.Object3D {

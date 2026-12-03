@@ -9,6 +9,7 @@ import type { GameState } from '../game/state';
 import type { Stats } from '../items/inventory';
 import type { Level } from '../world/level-w01';
 import type { Settings } from './settings';
+import type { Hazards } from '../world/hazards';
 
 /** Alvo que pode receber golpes do jogador. */
 export interface Hurtable {
@@ -40,4 +41,7 @@ export interface GameCtx {
   heavyImpact(p: THREE.Vector3): void;
   player: { pos: THREE.Vector3; alive: boolean; invulnerable: boolean; applyDamage(h: EnemyHit): boolean; center(out?: THREE.Vector3): THREE.Vector3; parried: string | null; blockHeld: boolean; forward(out?: THREE.Vector3): THREE.Vector3 };
   attackTokens: Set<string>;
+  hazards: Hazards;
+  /** drena energia do jogador (Sanguessuga Mecânica) */
+  drainEnergy(n: number): void;
 }

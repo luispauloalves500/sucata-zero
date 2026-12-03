@@ -3,7 +3,7 @@ export type Slot = 'head' | 'armL' | 'armR' | 'legs' | 'body' | 'core';
 export const SLOTS: Slot[] = ['head', 'armL', 'armR', 'legs', 'body', 'core'];
 export const SLOT_LABEL: Record<Slot, string> = { head: 'Cabeça', armL: 'Braço E', armR: 'Braço D', legs: 'Locomoção', body: 'Carcaça', core: 'Núcleo' };
 
-export type Ability = 'winch' | 'heavyImpact' | 'aimAssist' | 'revealCaches' | 'scrapSense' | 'highJump' | 'strongBlock' | 'energyRegen' | 'echo' | 'arc' | 'slide' | 'tread';
+export type Ability = 'winch' | 'heavyImpact' | 'aimAssist' | 'revealCaches' | 'scrapSense' | 'highJump' | 'strongBlock' | 'energyRegen' | 'echo' | 'arc' | 'slide' | 'tread' | 'doubleJump' | 'corrosionRes' | 'filter';
 
 export interface ItemDef {
   id: string;
@@ -42,6 +42,10 @@ export const ITEMS: Record<string, ItemDef> = {
   P14: { id: 'P14', name: 'Canhão de Íons', slot: 'armR', tier: 2, weight: 18, essential: false, desc: 'Dispara um raio elétrico à distância (alcance 16 m). Golpe pesado: disparo carregado que perfura.', stats: { attack: 10, stagger: 4 }, abilities: [], moveset: 'ion', craft: { scrap: 340, alloy: 3, cells: 2 }, origin: 'Torreta Urbana (garantido)' },
   P19: { id: 'P19', name: 'Esteiras LAGARTA', slot: 'legs', tier: 2, weight: 22, essential: true, desc: 'Esteiras de tração. Atrito alto: não escorrega em trilhos magnéticos e resiste a empurrões. Chave de acesso ao Pântano.', stats: { defense: 6, speed: -0.06 }, abilities: ['tread'], origin: 'SENTINELA VIÁRIO (garantido)' },
   P20: { id: 'P20', name: 'Patins Magnéticos', slot: 'legs', tier: 2, weight: 12, essential: false, desc: 'Deslize controlado: +14% de velocidade e muito mais rápido sobre trilhos magnéticos, ao custo de aderência.', stats: { speed: 0.14 }, abilities: ['slide'], origin: 'segredo: passagem de metrô' },
+  // ---- Episódio 3 — Pântano Químico ----
+  P05: { id: 'P05', name: 'Máscara Filtrante', slot: 'head', tier: 2, weight: 7, essential: false, desc: 'Filtro de carbono com ventoinha. Reduz à metade o acúmulo de exposição tóxica e revela caixas lacradas.', stats: { defense: 2 }, abilities: ['filter', 'revealCaches'], origin: 'Pântano — tarefa S05 (vazamentos)' },
+  P25: { id: 'P25', name: 'Carcaça ÂMBAR', slot: 'body', tier: 2, weight: 18, essential: true, desc: 'Resina âmbar sobre a carcaça: resiste à corrosão (exposição tóxica quase não acumula) e +18 de integridade. Chave de acesso ao Pântano profundo.', stats: { hp: 18, defense: 9 }, abilities: ['corrosionRes'], origin: 'MATRIARCA CORROSIVA (garantido)' },
+  P21: { id: 'P21', name: 'Propulsores VENTO', slot: 'legs', tier: 3, weight: 14, essential: true, desc: 'Turbinas de pernas. Segundo salto no ar [Espaço] e salto 12% mais alto; planam alguns instantes. Chave de acesso às rotas elevadas.', stats: { jump: 0.12, speed: 0.04 }, abilities: ['doubleJump'], origin: 'Torre de propulsores — objetivo 3-5 (garantido)' },
 };
 
 export const BASE_CAPACITY = 100;

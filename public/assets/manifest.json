@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-03T11:57:10.792Z",
+  "generated": "2026-12-03T14:02:47.162Z",
   "assets": [
     {
       "id": "z01",
@@ -46,11 +46,11 @@
     {
       "id": "parts",
       "url": "assets/modules/parts-w01.glb",
-      "bytes": 1369192,
-      "triangles": 59762,
-      "meshes": 322,
+      "bytes": 1969904,
+      "triangles": 86778,
+      "meshes": 433,
       "clips": [],
-      "heightMeters": 1.06,
+      "heightMeters": 1.15,
       "facingAxis": "+Z",
       "license": "original (gerado por script, CC0 do projeto)"
     },
@@ -318,6 +318,161 @@
         "death"
       ],
       "heightMeters": 5.15,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e11",
+      "url": "assets/robots/enemies/e11-sanguessuga.glb",
+      "bytes": 279984,
+      "triangles": 4350,
+      "meshes": 39,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "alert",
+        "windup",
+        "attack",
+        "windup_l",
+        "leap",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 0.72,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e12",
+      "url": "assets/robots/enemies/e12-lancador.glb",
+      "bytes": 353296,
+      "triangles": 6748,
+      "meshes": 43,
+      "clips": [
+        "idle",
+        "walk",
+        "alert",
+        "windup",
+        "attack",
+        "windup_s",
+        "slap",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 2.21,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e13",
+      "url": "assets/robots/enemies/e13-raiz.glb",
+      "bytes": 249272,
+      "triangles": 3464,
+      "meshes": 31,
+      "clips": [
+        "idle",
+        "walk",
+        "alert",
+        "windup",
+        "attack",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 1.43,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e14",
+      "url": "assets/robots/enemies/e14-guarda-estufa.glb",
+      "bytes": 405080,
+      "triangles": 7686,
+      "meshes": 48,
+      "clips": [
+        "idle",
+        "walk",
+        "alert",
+        "windup",
+        "attack",
+        "windup_m",
+        "mist",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 2.4,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e15",
+      "url": "assets/robots/enemies/e15-vespa.glb",
+      "bytes": 279988,
+      "triangles": 10098,
+      "meshes": 48,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "alert",
+        "windup",
+        "dive",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 0.55,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "b03",
+      "url": "assets/robots/bosses/b03-matriarca.glb",
+      "bytes": 910140,
+      "triangles": 12444,
+      "meshes": 89,
+      "clips": [
+        "idle",
+        "walk",
+        "intro",
+        "spit_w",
+        "spit",
+        "roots_w",
+        "roots",
+        "spore_w",
+        "spore",
+        "leap_w",
+        "leap",
+        "land",
+        "stunned",
+        "hit",
+        "death"
+      ],
+      "heightMeters": 6.01,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "liria",
+      "url": "assets/robots/npc/liria.glb",
+      "bytes": 403112,
+      "triangles": 10464,
+      "meshes": 48,
+      "clips": [
+        "idle",
+        "talk",
+        "walk"
+      ],
+      "heightMeters": 2.11,
       "facingAxis": "+Z",
       "license": "original (gerado por script, CC0 do projeto)"
     },

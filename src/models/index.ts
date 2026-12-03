@@ -2,6 +2,7 @@ import { buildZ01 } from './z01';
 import { buildParts } from './parts';
 import { MODEL_BUILDERS } from './enemies';
 import { MODEL_BUILDERS2 } from './enemies2';
+import { MODEL_BUILDERS3 } from './enemies3';
 import type { ModelAsset } from './kit';
 
 /** Todos os GLBs do jogo: id -> construtor procedural (fonte dos arquivos em public/assets). */
@@ -20,6 +21,13 @@ export const ALL_MODELS: Record<string, { path: string; build: () => ModelAsset 
   e09: { path: 'assets/robots/enemies/e09-torreta.glb', build: MODEL_BUILDERS2.e09 },
   e10: { path: 'assets/robots/enemies/e10-perseguidor.glb', build: MODEL_BUILDERS2.e10 },
   b02: { path: 'assets/robots/bosses/b02-sentinela.glb', build: MODEL_BUILDERS2.b02 },
+  e11: { path: 'assets/robots/enemies/e11-sanguessuga.glb', build: MODEL_BUILDERS3.e11 },
+  e12: { path: 'assets/robots/enemies/e12-lancador.glb', build: MODEL_BUILDERS3.e12 },
+  e13: { path: 'assets/robots/enemies/e13-raiz.glb', build: MODEL_BUILDERS3.e13 },
+  e14: { path: 'assets/robots/enemies/e14-guarda-estufa.glb', build: MODEL_BUILDERS3.e14 },
+  e15: { path: 'assets/robots/enemies/e15-vespa.glb', build: MODEL_BUILDERS3.e15 },
+  b03: { path: 'assets/robots/bosses/b03-matriarca.glb', build: MODEL_BUILDERS3.b03 },
+  liria: { path: 'assets/robots/npc/liria.glb', build: MODEL_BUILDERS3.liria },
   ferro7: { path: 'assets/robots/npc/ferro7.glb', build: MODEL_BUILDERS.ferro7 },
   pixel: { path: 'assets/robots/npc/pixel.glb', build: MODEL_BUILDERS.pixel },
 };

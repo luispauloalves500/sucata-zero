@@ -23,6 +23,11 @@ export class Robot {
   loadout: Record<Slot, string | null> = { head: null, armL: null, armR: null, legs: null, body: null, core: null };
   coreGlow: THREE.MeshStandardMaterial | null = null;
   eyeMats: THREE.MeshStandardMaterial[] = [];
+  /** impulso dos propulsores (1 = acabou de acionar); decai sozinho */
+  boost = 0;
+  private animNodes: { o: THREE.Object3D; kind: 'spin' | 'flame' | 'tread' | 'flap'; axis: 0 | 1 | 2; dir: number; base: THREE.Vector3 }[] = [];
+  private pulseMats: THREE.MeshStandardMaterial[] = [];
+  private spinPhase = 0;
 
   constructor(private assets: Assets) {
     const inst = assets.instance('z01');
@@ -75,6 +80,14 @@ export class Robot {
       const m = o as THREE.Mesh;
       if (m.isMesh && /^eye/.test(m.name)) this.eyeMats.push(m.material as THREE.MeshStandardMaterial);
       if (m.isMesh && /^coreGlow/.test(m.name)) this.coreGlow = m.material as THREE.MeshStandardMaterial;
+    });
+    // nós animados das peças: anim_<spin|flame|tread|flap>_<eixo xyz><+/-> e meshes pulse_*
+    this.animNodes = []; this.pulseMats = [];
+    this.root.traverse((o) => {
+      const m = /^anim_(spin|flame|tread|flap)_([xyz])([pm])/.exec(o.name);
+      if (m) this.animNodes.push({ o, kind: m[1] as 'spin', axis: ({ x: 0, y: 1, z: 2 } as const)[m[2] as 'x'], dir: m[3] === 'p' ? 1 : -1, base: o.scale.clone() });
+      const mm = o as THREE.Mesh;
+      if (mm.isMesh && /^pulse/.test(mm.name)) this.pulseMats.push(mm.material as THREE.MeshStandardMaterial);
     });
     return changed;
   }
@@ -142,6 +155,27 @@ export class Robot {
     this.look = damp(this.look, clamp(lookYaw, -0.9, 0.9), 6, dt);
     if (this.torso && (Math.abs(this.lean.x) + Math.abs(this.lean.y) > 1e-3)) { this.eTmp.set(this.lean.x, 0, this.lean.y); this.torso.quaternion.multiply(this.qTmp.setFromEuler(this.eTmp)); }
     if (this.neck && Math.abs(this.look) > 1e-3) { this.eTmp.set(0, this.look * 0.7, 0); this.neck.quaternion.premultiply(this.qTmp.setFromEuler(this.eTmp)); }
+    this.animateParts(dt, speed, grounded);
     if (this.coreGlow) this.coreGlow.emissiveIntensity = 2 + Math.sin(performance.now() * 0.004) * 0.6;
   }
+
+  /** animação procedural das peças: hélices dos propulsores, chamas, rodas das esteiras, pulso da resina */
+  private animateParts(dt: number, speed: number, grounded: boolean) {
+    this.boost = Math.max(0, this.boost - dt * 1.8);
+    if (!this.animNodes.length && !this.pulseMats.length) return;
+    const t = performance.now() * 0.001;
+    const air = grounded ? 0 : 1;
+    this.spinPhase += dt * (grounded ? 4 + speed * 0.9 : 26) + this.boost * dt * 60;
+    for (const n of this.animNodes) {
+      if (n.kind === 'spin') this.setAxis(n.o, n.axis, this.spinPhase * n.dir);
+      else if (n.kind === 'tread') this.setAxis(n.o, n.axis, (this.phase * Math.PI * 2 * 3) * n.dir + (speed > 0.1 ? 0 : 0));
+      else if (n.kind === 'flap') this.setAxis(n.o, n.axis, Math.sin(t * 1.6 + n.o.position.x * 9) * 0.28 * n.dir + this.boost * 0.5);
+      else if (n.kind === 'flame') {
+        const k = 0.25 + air * 0.5 + this.boost * 1.6 + Math.sin(t * 40 + n.o.position.x * 20) * 0.08;
+        n.o.scale.set(n.base.x * (0.7 + k * 0.5), n.base.y * Math.max(0.15, k), n.base.z * (0.7 + k * 0.5));
+      }
+    }
+    for (const m of this.pulseMats) m.emissiveIntensity = 1.1 + Math.sin(t * 2.2) * 0.6 + this.boost * 1.5;
+  }
+  private setAxis(o: THREE.Object3D, axis: 0 | 1 | 2, v: number) { if (axis === 0) o.rotation.x = v; else if (axis === 1) o.rotation.y = v; else o.rotation.z = v; }
 }

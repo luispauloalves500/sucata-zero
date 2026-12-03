@@ -1,5 +1,5 @@
 // Bestiário do Mundo 1 (GDD §9.2) + chefe B01 (§10.1). Valores iniciais de balanceamento.
-export type EnemyAttackKind = 'melee' | 'leap' | 'charge' | 'spin' | 'beam';
+export type EnemyAttackKind = 'melee' | 'leap' | 'charge' | 'spin' | 'beam' | 'lob' | 'roots' | 'mist';
 export interface EnemyAttack {
   id: string;
   kind: EnemyAttackKind;
@@ -19,6 +19,8 @@ export interface EnemyAttack {
   blockable: boolean;
   /** dano elemental */
   type: 'kinetic' | 'electric';
+  /** energia drenada do jogador por golpe que acerta */
+  drain?: number;
   cooldown: number;
 }
 export interface EnemyDef {
@@ -45,6 +47,8 @@ export interface EnemyDef {
   /** chama reforços (drones) após ficar alerta por alguns segundos */
   calls?: boolean;
   steals?: boolean;
+  /** emite névoa que protege aliados próximos enquanto não for atordoado */
+  buffs?: boolean;
   role: string;
 }
 
@@ -116,6 +120,51 @@ export const ENEMIES: Record<string, EnemyDef> = {
       { id: 'claw', kind: 'melee', windupClip: 'windup_c', attackClip: 'claw', windup: 0.4, active: 0.12, recovery: 0.5, damage: 0.9, range: 2.0, reach: 1.3, radius: 0.8, stagger: 10, telegraph: 'amber', blockable: true, type: 'kinetic', cooldown: 1.2 },
     ],
   },
+  // ---------------- Mundo 3 — Pântano Químico (GDD §9.4) ----------------
+  E11: {
+    id: 'E11', name: 'Sanguessuga Mecânica', model: 'e11', hp: 82, attack: 10, defense: 6, stability: 32, radius: 0.55, height: 1.0, walkSpeed: 2.2, runSpeed: 5.6,
+    perception: { range: 16, fov: 150 }, preferredRange: 1.8, xp: 46, loot: { scrap: [18, 28], cells: 0.8 }, role: 'curta distância; drena energia',
+    attacks: [
+      { id: 'leech', kind: 'melee', windupClip: 'windup', attackClip: 'attack', windup: 0.55, active: 0.12, recovery: 0.6, damage: 0.9, range: 2.0, reach: 1.2, radius: 0.85, stagger: 12, telegraph: 'amber', blockable: true, type: 'electric', cooldown: 1.5, drain: 14 },
+      { id: 'lunge', kind: 'leap', windupClip: 'windup_l', attackClip: 'leap', windup: 0.7, active: 0.5, recovery: 1.0, damage: 1.0, range: 9, reach: 0.7, radius: 0.9, speed: 11, stagger: 16, telegraph: 'amber', blockable: true, type: 'electric', cooldown: 4.0, drain: 10 },
+    ],
+  },
+  E12: {
+    id: 'E12', name: 'Lançador de Ácido', model: 'e12', hp: 96, attack: 12, defense: 10, stability: 46, radius: 0.75, height: 1.9, walkSpeed: 1.4, runSpeed: 2.8,
+    perception: { range: 20, fov: 130 }, preferredRange: 11, xp: 56, loot: { scrap: [24, 36], alloy: 0.8 }, role: 'artilharia em parábola; poças de ácido',
+    attacks: [
+      { id: 'spit', kind: 'lob', windupClip: 'windup', attackClip: 'attack', windup: 1.25, active: 0.95, recovery: 1.3, recoverClip: 'recover', damage: 1.3, range: 19, reach: 0, radius: 2.3, stagger: 18, telegraph: 'amber', blockable: false, type: 'kinetic', cooldown: 3.6 },
+      { id: 'slap', kind: 'melee', windupClip: 'windup_s', attackClip: 'slap', windup: 0.6, active: 0.12, recovery: 0.7, damage: 1.0, range: 2.4, reach: 1.5, radius: 1.0, stagger: 20, telegraph: 'amber', blockable: true, type: 'kinetic', cooldown: 1.8 },
+    ],
+  },
+  E13: {
+    id: 'E13', name: 'Raiz Condutora', model: 'e13', hp: 115, attack: 12, defense: 14, stability: 70, radius: 0.8, height: 1.6, walkSpeed: 0, runSpeed: 0,
+    perception: { range: 15, fov: 170 }, preferredRange: 14, xp: 54, loot: { scrap: [22, 34], alloy: 0.5, cells: 1 }, role: 'torreta fixa: raízes elétricas em sequência',
+    attacks: [{ id: 'surge', kind: 'roots', windupClip: 'windup', attackClip: 'attack', windup: 1.1, active: 1.3, recovery: 1.4, recoverClip: 'recover', damage: 1.2, range: 15, reach: 0, radius: 1.35, stagger: 22, telegraph: 'yellow', blockable: false, type: 'electric', cooldown: 3.4 }],
+  },
+  E14: {
+    id: 'E14', name: 'Guarda-Estufa', model: 'e14', hp: 160, attack: 13, defense: 18, stability: 86, radius: 0.75, height: 2.1, walkSpeed: 1.4, runSpeed: 3.0,
+    perception: { range: 16, fov: 120 }, preferredRange: 2.4, xp: 70, loot: { scrap: [30, 44], alloy: 1.0, cells: 1 }, buffs: true, role: 'protege aliados com névoa; interrompa para tirar o escudo',
+    attacks: [
+      { id: 'mist', kind: 'mist', windupClip: 'windup_m', attackClip: 'mist', windup: 1.0, active: 2.0, recovery: 1.0, recoverClip: 'recover', damage: 0, range: 14, reach: 0, radius: 4.0, stagger: 0, telegraph: 'amber', blockable: false, type: 'kinetic', cooldown: 8 },
+      { id: 'shears', kind: 'melee', windupClip: 'windup', attackClip: 'attack', windup: 0.65, active: 0.14, recovery: 0.8, damage: 1.25, range: 2.6, reach: 1.7, radius: 1.05, stagger: 26, telegraph: 'red', blockable: true, type: 'kinetic', cooldown: 1.9 },
+    ],
+  },
+  E15: {
+    id: 'E15', name: 'Vespa de Hélice', model: 'e15', hp: 40, attack: 8, defense: 0, stability: 14, radius: 0.45, height: 2.4, walkSpeed: 3.2, runSpeed: 5.8, flying: true,
+    perception: { range: 20, fov: 160 }, preferredRange: 5, xp: 26, loot: { scrap: [8, 14], cells: 0.6 }, role: 'ataca em bando de até 3; mergulho com lâminas',
+    attacks: [{ id: 'dive', kind: 'charge', windupClip: 'windup', attackClip: 'dive', windup: 0.7, active: 0.55, recovery: 1.0, recoverClip: 'recover', damage: 1.0, range: 12, reach: 1.0, radius: 0.95, speed: 12, stagger: 14, telegraph: 'yellow', blockable: true, type: 'kinetic', cooldown: 2.6 }],
+  },
+};
+
+export const BOSS_B03 = {
+  id: 'B03', name: 'MATRIARCA CORROSIVA', hp: 2600, attack: 18, defense: 16, stability: 300,
+  phases: [
+    { id: 1, name: 'Florescer', from: 1.0, to: 0.7 },
+    { id: 2, name: 'Esporos', from: 0.7, to: 0.35 },
+    { id: 3, name: 'Quebra', from: 0.35, to: 0 },
+  ],
+  xp: 900,
 };
 
 export const BOSS_B02 = {

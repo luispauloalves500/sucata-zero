@@ -22,6 +22,7 @@ import { DIFFICULTY } from '../combat/damage';
 import { SaveStore, SLOT_IDS, parseImport, type SaveSlot } from '../persistence/save';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { Ep2 } from './ep2';
+import { Hazards } from '../world/hazards';
 import type { BossLike } from '../ai/boss2';
 import { buildW01, type Level, type Interactable, type SpawnDef } from '../world/level-w01';
 import { Loot } from '../world/loot';
@@ -50,6 +51,7 @@ export class Game implements GameCtx {
   /** mundo ativo (1 = Ferro-Velho 09, 2 = Cidade Morta) e os níveis já construídos */
   world: 1 | 2 = 1; levels: { 1?: Level; 2?: Level } = {};
   ep2 = new Ep2(this);
+  hazards = new Hazards(this);
   pixel!: { root: THREE.Object3D; anim: Animator; pos: THREE.Vector3 }; ferro!: { root: THREE.Object3D; anim: Animator };
   attackTokens = new Set<string>();
   time = 0; mode: Mode = 'boot';
@@ -460,6 +462,7 @@ export class Game implements GameCtx {
     this.audio.play('levelup'); this.hud.banner(`NÍVEL ${this.state.player.level}`, 'Integridade e energia restauradas', 2600);
     this.fx.burst('electric', this.player.center(), 30);
   }
+  drainEnergy(n: number) { const P = this.player; P.en = Math.max(0, P.en - n); P.enIdle = 0; this.hud.toast(`Energia drenada −${n}`, 'warn'); }
   grantXp(n: number) { if (addXp(this.state, n)) this.onLevelUp(); }
 
   // ------------------------------------------------------------------ peças / oficina
