@@ -1,5 +1,5 @@
 // Textos narrativos do Episódio 1 (PT-BR). Falas curtas, legíveis em tela pequena.
-export interface Line { who: 'PÍXEL' | 'FERRO-7' | 'Z-01' | 'SISTEMA' | 'COMPACTADOR' | 'SENTINELA' | 'ARQUIVO'; text: string; dur?: number }
+export interface Line { who: 'PÍXEL' | 'FERRO-7' | 'Z-01' | 'SISTEMA' | 'COMPACTADOR' | 'SENTINELA' | 'ARQUIVO' | 'LÍRIA' | 'MATRIARCA'; text: string; dur?: number }
 
 export const INTRO: Line[] = [
   { who: 'SISTEMA', text: 'REINICIALIZAÇÃO... unidade Z-01 — integridade 31%.', dur: 3 },
@@ -17,6 +17,9 @@ export const MEMORIES: Record<string, { title: string; lines: string[] }> = {
   m6: { title: 'Registro 06 — Diário da moradora do 4B', lines: ['"Hoje o aviso tocou de novo. Disseram que é só simulado."', '"Mas o simulado tem horário, e esse não tinha."', '"Deixei a chave com o porteiro-robô. Ele prometeu cuidar do gato."'] },
   m7: { title: 'Registro 07 — Sinal da antena velha', lines: ['[transmissão em loop, 11 anos]', '"Aqui é a Rádio Vale Verde. Se você ouve isto, os abrigos ainda estão fechados por dentro."', '"Repito: os abrigos foram trancados por dentro."'] },
   m8: { title: 'Registro 08 — Evacuação (arquivo da cidade)', lines: ['PROTOCOLO SINAL VERDE // aprovado pela ORDEM.', 'A população foi conduzida aos abrigos antes do desligamento da cidade.', 'Cidade Morta não foi abandonada: foi esvaziada de propósito.', 'Motivo: "preservação por imobilidade".'] },
+  m9: { title: 'Registro 09 — Caderno de campo de LÍRIA', lines: ['Dia 4.112. As samambaias-cabo voltaram a brotar no duto 7.', 'Os humanos chamavam isto de "contaminação". Eu chamo de começo.', 'Se eu cuidar do pântano por mais cem anos, ele cuida de mim.'] },
+  m10: { title: 'Registro 10 — Ordem de contenção do Setor Verde', lines: ['ORDEM // PROTOCOLO LAVAGEM: liberar efluente na zona úmida.', 'Objetivo: impedir que a vegetação reocupe a cidade e os abrigos.', 'Observação: "a vegetação aprendeu a usar as máquinas. Impossível manter os dois separados."'] },
+  m11: { title: 'Registro 11 — Gravação da MATRIARCA', lines: ['"Eu era a bomba-mãe da estufa. Mandaram me tornar a barragem."', '"O ácido que protege as raízes é o mesmo que eu fui obrigada a espalhar."', '"Se você leva as pernas do vento, leve também a pergunta: quem vai cuidar de tudo isto depois?"'] },
 };
 
 export const LINES = {
@@ -84,6 +87,67 @@ export const LINES2 = {
   secret: { who: 'PÍXEL', text: 'Hm, esse lugar não estava no mapa. Segredo achado!', dur: 2.8 } as Line,
   signal: { who: 'PÍXEL', text: 'Sinal captado! Faltam alguns.', dur: 2.2 } as Line,
   noEcho: { who: 'PÍXEL', text: 'Sem o Radar ECHO eu não acho nada. Equipa na cabeça!', dur: 3 } as Line,
+};
+
+export const LINES3 = {
+  arrive: { who: 'PÍXEL', text: 'Pântano Químico. Aquele brilho verde não é natureza... é vazamento. Pega o traje no armário!', dur: 4 } as Line,
+  suit: { who: 'PÍXEL', text: 'Traje provisório! Olha a barra de EXPOSIÇÃO: ácido enche, ar limpo esvazia.', dur: 4 } as Line,
+  locks: { who: 'PÍXEL', text: 'Comportas! A luz verde abre, a vermelha fecha. Passe quando abrir — e rápido.', dur: 3.8 } as Line,
+  lockDone: { who: 'PÍXEL', text: 'Atravessou! Agora a válvula-mestra da estação.', dur: 2.8 } as Line,
+  valveMain: { who: 'PÍXEL', text: 'Vazamento principal fechado. Ouço alguém cuidando de plantas ali na frente...', dur: 3.6 } as Line,
+  leech: { who: 'PÍXEL', text: 'Sanguessuga! Os olhos verdes piscam antes de morder — e ela drena energia.', dur: 3.6 } as Line,
+  lancer: { who: 'PÍXEL', text: 'Lançador de Ácido! O tanque borbulha antes do tiro: saia do círculo no chão.', dur: 3.8 } as Line,
+  root: { who: 'PÍXEL', text: 'Raiz Condutora! O solo acende em sequência. Corra de lado, não pra trás.', dur: 3.8 } as Line,
+  guard: { who: 'PÍXEL', text: 'Guarda-Estufa! A névoa protege os aliados. Atordoe ele pra quebrar o escudo.', dur: 4 } as Line,
+  wasp: { who: 'PÍXEL', text: 'Vespas! O zumbido sobe antes do mergulho. Derrube antes que cerquem.', dur: 3.4 } as Line,
+  greenhouse: { who: 'PÍXEL', text: 'A Estufa. Tem uma máquina aqui... com folhas na cabeça.', dur: 3.4 } as Line,
+  liria1: { who: 'LÍRIA', text: 'Cuidado onde pisa, lata. Cada musgo aqui levou uma década para crescer.', dur: 3.8 } as Line,
+  liria2: { who: 'LÍRIA', text: 'Sou LÍRIA. As bombas de filtragem estão paradas e a estufa está morrendo. Ajude-me.', dur: 4.2 } as Line,
+  liria3: { who: 'LÍRIA', text: 'Quatro válvulas, uma ordem: AZUL, VERMELHA, VERDE, AMARELA. Os canos lembram a sequência.', dur: 4.6 } as Line,
+  liria3b: { who: 'PÍXEL', text: 'As cores acendem em ordem no painel. Gire as válvulas na mesma ordem!', dur: 3.6 } as Line,
+  valveOk: { who: 'LÍRIA', text: 'Isso... a água volta a correr.', dur: 2.2 } as Line,
+  valveBad: { who: 'PÍXEL', text: 'Ordem errada! As válvulas travaram — recomece pela AZUL.', dur: 3 } as Line,
+  pumpOk: { who: 'LÍRIA', text: 'Mais uma bomba respira. Obrigada.', dur: 2 } as Line,
+  liria4: { who: 'LÍRIA', text: 'Eles chamam de poluição. Eu chamo de lar. Mas existem ninhos de vespas nas raízes — e elas estão matando a estufa.', dur: 5 } as Line,
+  liria4b: { who: 'LÍRIA', text: 'Destrua os três ninhos. Eu seguro as raízes.', dur: 3 } as Line,
+  roots: { who: 'PÍXEL', text: 'Raízes de Metal. Três ninhos nas copas — suba pelas rampas.', dur: 3.6 } as Line,
+  nest: { who: 'PÍXEL', text: 'Ninho! Ele solta vespas até cair. Acerte o casulo!', dur: 3.2 } as Line,
+  nestDown: { who: 'PÍXEL', text: 'Ninho destruído!', dur: 1.8 } as Line,
+  nestsDone: { who: 'LÍRIA', text: 'As raízes respiram. Venha ao Jardim: o catalisador de isolamento está lá.', dur: 4 } as Line,
+  garden: { who: 'PÍXEL', text: 'Jardim Contaminado. Lama grossa e névoa. As esteiras LAGARTA vencem a lama.', dur: 3.8 } as Line,
+  catalyst: { who: 'PÍXEL', text: 'O catalisador! Isso isola uma área do ácido por um tempo. Leve ao purificador.', dur: 4 } as Line,
+  purifier: { who: 'LÍRIA', text: 'O purificador aceita. A Matriarca vive na estufa central... ela já foi minha amiga.', dur: 4.4 } as Line,
+  arenaGate: { who: 'PÍXEL', text: 'Três plataformas secas. O chão em volta é ácido. Salve o jogo antes!', dur: 3.8 } as Line,
+  matriarchIntro: { who: 'MATRIARCA', text: 'ELA ME CHAMOU DE BARRAGEM. EU ME CHAMO DE JARDIM.', dur: 3.4 } as Line,
+  matriarchTip: { who: 'PÍXEL', text: 'Depois que ela cospe, o tanque nas costas fica exposto. Bata nele!', dur: 3.8 } as Line,
+  matriarch2: { who: 'PÍXEL', text: 'Esporos! Destrua o filtro lilás na nuca pra reduzir a névoa!', dur: 3.6 } as Line,
+  filterDown: { who: 'PÍXEL', text: 'O filtro caiu! A névoa diminuiu.', dur: 2.2 } as Line,
+  matriarch3: { who: 'MATRIARCA', text: 'SE EU CAIR, QUEM CUIDA DO RESTO?', dur: 3 } as Line,
+  matriarch3b: { who: 'PÍXEL', text: 'Três golpes de raiz, depois a flor abre. Pule entre as plataformas!', dur: 3.6 } as Line,
+  bossDown: { who: 'PÍXEL', text: 'Ela caiu... e deixou uma Carcaça ÂMBAR. Resiste ao ácido!', dur: 3.8 } as Line,
+  liriaDecision: { who: 'LÍRIA', text: 'Você a derrubou. Mas não a destruiu: o núcleo dela vai germinar de novo. Deixe-a crescer — ou me ajude a controlá-la.', dur: 6 } as Line,
+  amber: { who: 'PÍXEL', text: 'Equipa a Carcaça ÂMBAR no terminal. Agora ácido quase não gruda em você.', dur: 3.8 } as Line,
+  tower: { who: 'PÍXEL', text: 'A torre de propulsores! Ative o console central.', dur: 3.2 } as Line,
+  vento: { who: 'PÍXEL', text: 'Propulsores VENTO! Pule duas vezes — segure o pulo na descida pra planar.', dur: 4 } as Line,
+  top: { who: 'PÍXEL', text: 'No topo! Dá pra ver a luz vermelha lá longe: a Forja Infernal.', dur: 3.6 } as Line,
+  noDouble: { who: 'PÍXEL', text: 'Alto demais! Falta um segundo pulo — os propulsores da torre resolvem.', dur: 3.4 } as Line,
+  leak: { who: 'PÍXEL', text: 'Vazamento selado!', dur: 1.6 } as Line,
+  nursery: { who: 'LÍRIA', text: 'O viveiro mecânico! As mudas estão sob ataque. Proteja o controlador por 40 segundos!', dur: 4.4 } as Line,
+  nurseryDone: { who: 'LÍRIA', text: 'As mudas vão viver. Pegue uma célula rara — você merece.', dur: 3.6 } as Line,
+  nurseryHit: { who: 'PÍXEL', text: 'Vespas no viveiro! Mantenha-as longe do controlador!', dur: 3 } as Line,
+  leaks: { who: 'LÍRIA', text: 'Há quatro vazamentos menores no pântano. Sele todos e eu confio mais em você.', dur: 4.2 } as Line,
+  noSuit: { who: 'PÍXEL', text: 'Sem o traje, o ácido te derrete. Pega o traje provisório no armário!', dur: 3.6 } as Line,
+};
+
+export const ENDING3 = {
+  title: 'EPISÓDIO 3 CONCLUÍDO',
+  lines: [
+    'A Matriarca desaba entre as raízes. O ácido para de subir no pântano.',
+    'LÍRIA colhe um broto do núcleo dela e o planta na estufa: "Ela vai voltar. Diferente, talvez melhor."',
+    'Z-01 sobe a torre. Nas pernas, os propulsores VENTO assobiam. Ao longe, uma luz vermelha pulsa na Forja Infernal.',
+    '"Se a natureza aprendeu a usar máquinas", pensa Z-01, "talvez as máquinas possam aprender a cuidar."',
+  ],
+  next: 'Próximo: MUNDO 4 — FORJA INFERNAL (em desenvolvimento)',
 };
 
 export const ENDING2 = {

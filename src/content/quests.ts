@@ -124,7 +124,7 @@ QUESTS.push(
       { id: 'equip', type: 'equip', target: 'P19', text: 'Equipe as Esteiras na estação de troca', waypoint: 'term_arena2' },
       { id: 'gate', type: 'reach', target: 'r_swamp', text: 'Siga o viaduto até a zona úmida', waypoint: 'r_swamp' },
     ],
-    rewards: { xp: 500, circuit: 1, alloy: 4 }, unlocks: [],
+    rewards: { xp: 500, circuit: 1, alloy: 4 }, unlocks: ['2-6'],
   },
   {
     id: 'S03', title: 'Sinais Perdidos', kind: 'side', requires: ['2-1'], summary: 'Use o Radar ECHO [F] para achar três transmissores escondidos e a antena velha.',
@@ -133,6 +133,80 @@ QUESTS.push(
       { id: 'antenna', type: 'interact', target: 'old_antenna', text: 'Sintonize a antena velha', waypoint: 'old_antenna' },
     ],
     rewards: { scrap: 150, alloy: 2, cells: 2, circuit: 1 }, unlocks: [],
+  },
+);
+
+// ---------------- Episódio 3 — Pântano Químico (GDD §8.4) ----------------
+QUESTS.push(
+  {
+    id: '2-6', title: 'Viaduto da Zona Úmida', kind: 'main', requires: ['2-5'], summary: 'Cruzar o fim do viaduto rumo ao Pântano Químico.',
+    stages: [{ id: 'exit', type: 'reach', target: 'r_w3', text: 'Siga o viaduto — rumo ao Pântano Químico', waypoint: 'r_w3' }],
+    rewards: { xp: 80 }, unlocks: ['3-1'],
+  },
+  {
+    id: '3-1', title: 'Zona de Vazamento', kind: 'main', requires: ['2-6'], summary: 'Vestir o traje provisório, atravessar três comportas com tempo limitado e fechar a válvula-mestra.',
+    stages: [
+      { id: 'suit', type: 'interact', target: 'suit_locker', text: 'Vista o traje provisório no armário', waypoint: 'suit_locker' },
+      { id: 'locks', type: 'reach', target: 'r_locks_end', text: 'Atravesse as três comportas (verde = aberta)', waypoint: 'r_locks_end' },
+      { id: 'valve', type: 'interact', target: 'valve_main', text: 'Feche a válvula-mestra do vazamento', waypoint: 'valve_main' },
+    ],
+    rewards: { scrap: 180, alloy: 1, xp: 200 }, unlocks: ['3-2', 'S05'],
+  },
+  {
+    id: '3-2', title: 'A Estufa de LÍRIA', kind: 'main', requires: ['3-1'], summary: 'Ajudar LÍRIA: puzzle de irrigação (4 válvulas em ordem) e três bombas de filtragem.',
+    stages: [
+      { id: 'enter', type: 'reach', target: 'r_greenhouse', text: 'Entre na Estufa', waypoint: 'r_greenhouse' },
+      { id: 'talk', type: 'interact', target: 'liria', text: 'Fale com LÍRIA', waypoint: 'liria' },
+      { id: 'valves', type: 'count', target: 'valves', ids: ['valve_b', 'valve_r', 'valve_g', 'valve_y'], count: 4, text: 'Gire as válvulas na ordem das luzes: AZUL, VERMELHA, VERDE, AMARELA', waypoint: 'valve' },
+      { id: 'pumps', type: 'count', target: 'pumps', ids: ['pump_a', 'pump_b', 'pump_c'], count: 3, text: 'Religue as três bombas de filtragem', waypoint: 'pump' },
+      { id: 'report', type: 'interact', target: 'liria', text: 'Volte a falar com LÍRIA', waypoint: 'liria' },
+    ],
+    rewards: { scrap: 240, alloy: 2, xp: 260, circuit: 1 }, unlocks: ['3-3', 'S06'],
+  },
+  {
+    id: '3-3', title: 'Raízes de Metal', kind: 'main', requires: ['3-2'], summary: 'Subir pelas rotas elevadas e destruir três ninhos de vespas-drone.',
+    stages: [
+      { id: 'enter', type: 'reach', target: 'r_roots', text: 'Siga para as Raízes de Metal', waypoint: 'r_roots' },
+      { id: 'nests', type: 'count', target: 'nests', ids: ['nest_a', 'nest_b', 'nest_c'], count: 3, text: 'Destrua os três ninhos', waypoint: 'nest' },
+      { id: 'back', type: 'reach', target: 'r_roots_exit', text: 'Desça para o Jardim Contaminado', waypoint: 'r_roots_exit' },
+    ],
+    rewards: { scrap: 280, alloy: 2, cells: 2, xp: 300 }, unlocks: ['3-4'],
+  },
+  {
+    id: '3-4', title: 'Jardim Contaminado', kind: 'main', requires: ['3-3'], summary: 'Coletar o catalisador de isolamento e levá-lo ao purificador. Escolha a rota: lama ou passarelas.',
+    stages: [
+      { id: 'enter', type: 'reach', target: 'r_garden', text: 'Entre no Jardim Contaminado', waypoint: 'r_garden' },
+      { id: 'catalyst', type: 'interact', target: 'catalyst_pod', text: 'Colete o catalisador de isolamento', waypoint: 'catalyst_pod' },
+      { id: 'purifier', type: 'interact', target: 'purifier', text: 'Leve o catalisador ao purificador', waypoint: 'purifier' },
+    ],
+    rewards: { scrap: 320, alloy: 3, xp: 340, circuit: 1 }, unlocks: ['3-5'],
+  },
+  {
+    id: '3-5', title: 'Coração Ácido', kind: 'main', requires: ['3-4'], summary: 'Vencer a MATRIARCA CORROSIVA, equipar a Carcaça ÂMBAR e ativar os propulsores da torre.',
+    stages: [
+      { id: 'enter', type: 'reach', target: 'r_arena35', text: 'Entre no Coração Ácido', waypoint: 'r_arena35' },
+      { id: 'boss', type: 'boss', target: 'B03', text: 'Derrote a MATRIARCA CORROSIVA', waypoint: 'boss' },
+      { id: 'loot', type: 'collect', target: 'P25', text: 'Recolha a Carcaça ÂMBAR', waypoint: 'drop' },
+      { id: 'equip', type: 'equip', target: 'P25', text: 'Equipe a Carcaça ÂMBAR na estação de troca', waypoint: 'term_arena3' },
+      { id: 'tower', type: 'interact', target: 'tower_console', text: 'Ative o console dos propulsores da torre', waypoint: 'tower_console' },
+      { id: 'loot2', type: 'collect', target: 'P21', text: 'Recolha os Propulsores VENTO', waypoint: 'drop' },
+      { id: 'equip2', type: 'equip', target: 'P21', text: 'Equipe os Propulsores VENTO (pernas)', waypoint: 'term_arena3' },
+      { id: 'ascend', type: 'reach', target: 'r_tower_top', text: 'Suba ao topo da torre com o salto duplo', waypoint: 'r_tower_top' },
+    ],
+    rewards: { xp: 700, circuit: 1, alloy: 4 }, unlocks: [],
+  },
+  {
+    id: 'S05', title: 'Vazamentos Menores', kind: 'side', requires: ['3-1'], summary: 'Selar quatro vazamentos escondidos pelo pântano (reputação com LÍRIA).',
+    stages: [{ id: 'leaks', type: 'count', target: 'leaks', ids: ['leak_1', 'leak_2', 'leak_3', 'leak_4'], count: 4, text: 'Sele os vazamentos', waypoint: 'leak' }],
+    rewards: { scrap: 220, cells: 1, circuit: 1, xp: 160 }, unlocks: [],
+  },
+  {
+    id: 'S06', title: 'Viveiro Mecânico', kind: 'side', requires: ['3-2'], summary: 'Proteger o controlador do viveiro de mudas contra vespas por 40 segundos.',
+    stages: [
+      { id: 'start', type: 'interact', target: 'nursery_ctrl', text: 'Ative o controlador do viveiro e defenda-o', waypoint: 'nursery_ctrl' },
+      { id: 'done', type: 'reach', target: 'nursery_done', text: 'Defenda o viveiro até o fim', waypoint: 'nursery_ctrl' },
+    ],
+    rewards: { cells: 4, alloy: 2, circuit: 1, xp: 220 }, unlocks: [],
   },
 );
 export const QUEST_BY_ID: Record<string, QuestDef> = Object.fromEntries(QUESTS.map((q) => [q.id, q]));

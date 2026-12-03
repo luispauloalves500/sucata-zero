@@ -1,5 +1,5 @@
 // Áudio 100% sintetizado (Web Audio): SFX com pool de vozes e música generativa por estados (GDD §15).
-export type MusicState = 'title' | 'exploration' | 'combat' | 'boss1' | 'boss2' | 'boss3' | 'hub' | 'victory' | 'silent';
+export type MusicState = 'title' | 'exploration' | 'combat' | 'boss1' | 'boss2' | 'boss3' | 'hub' | 'victory' | 'silent' | 'swamp' | 'greenhouse' | 'matriarch1' | 'matriarch2' | 'matriarch3';
 
 export class AudioManager {
   ctx: AudioContext | null = null;
@@ -128,7 +128,7 @@ class Music {
   private state: MusicState = 'silent';
   private nextNote = 0; private step = 0; private tempo = 92;
   private root = 45; // A2
-  private chordIdx = 0;
+  private chordIdx = 0; private swamp = false;
   constructor(private ctx: AudioContext, out: GainNode, private noise: AudioBuffer) {
     const mk = () => { const g = ctx.createGain(); g.gain.value = 0; g.connect(out); return g; };
     this.layers = { pad: mk(), bass: mk(), perc: mk(), lead: mk(), drive: mk() };
@@ -144,11 +144,15 @@ class Music {
       title: [0.5, 0.25, 0, 0.3, 0, 80], exploration: [0.45, 0.3, 0.18, 0.18, 0, 88], hub: [0.5, 0.2, 0.08, 0.25, 0, 76],
       combat: [0.35, 0.55, 0.55, 0.15, 0.4, 118], boss1: [0.35, 0.6, 0.6, 0.2, 0.55, 124], boss2: [0.3, 0.7, 0.7, 0.25, 0.7, 132], boss3: [0.35, 0.8, 0.8, 0.3, 0.9, 140],
       victory: [0.6, 0.3, 0.1, 0.5, 0, 84], silent: [0, 0, 0, 0, 0, 90],
+      // Pântano Químico: pads de seno com bolhas, tempo mais lento, modo frígio
+      swamp: [0.5, 0.28, 0.14, 0.32, 0, 82], greenhouse: [0.55, 0.15, 0.05, 0.4, 0, 70],
+      matriarch1: [0.4, 0.6, 0.55, 0.3, 0.45, 116], matriarch2: [0.35, 0.7, 0.65, 0.35, 0.65, 126], matriarch3: [0.4, 0.8, 0.8, 0.4, 0.9, 138],
     };
     const v = T[s];
     this.target = { pad: v[0], bass: v[1], perc: v[2], lead: v[3], drive: v[4] };
     this.tempo = v[5];
-    this.root = s.startsWith('boss') ? 40 : s === 'combat' ? 43 : 45;
+    this.root = s.startsWith('boss') || s.startsWith('matriarch') ? 40 : s === 'combat' ? 43 : s === 'swamp' || s === 'greenhouse' ? 48 : 45;
+    this.swamp = s === 'swamp' || s === 'greenhouse' || s.startsWith('matriarch');
   }
   private mtof(m: number) { return 440 * Math.pow(2, (m - 69) / 12); }
   private tone(layer: GainNode, type: OscillatorType, midi: number, t: number, dur: number, vol: number, cutoff = 2000) {
@@ -176,13 +180,13 @@ class Music {
     if (this.nextNote < now) this.nextNote = now + 0.05;
     const s16 = 60 / this.tempo / 4;
     // progressão modal sombria: i - VI - iv - v (eólio)
-    const prog = [[0, 3, 7, 10], [-4, 0, 3, 7], [5, 8, 12, 15], [7, 10, 14, 17]];
+    const prog = this.swamp ? [[0, 3, 7, 10], [1, 5, 8, 12], [-2, 2, 5, 9], [-5, -2, 2, 5]] : [[0, 3, 7, 10], [-4, 0, 3, 7], [5, 8, 12, 15], [7, 10, 14, 17]];
     while (this.nextNote < now + 0.25) {
       const t = this.nextNote, st = this.step % 64, bar = Math.floor(this.step / 16);
       const chord = prog[bar % 4];
       if (st % 16 === 0) {
         this.chordIdx = bar % 4;
-        for (const n of chord) this.tone(this.layers.pad, 'sawtooth', this.root + 12 + n, t, s16 * 16 * 1.05, 0.035, 900);
+        for (const n of chord) this.tone(this.layers.pad, this.swamp ? 'sine' : 'sawtooth', this.root + 12 + n, t, s16 * 16 * 1.05, 0.035, 900);
         this.tone(this.layers.pad, 'triangle', this.root + 24 + chord[1], t, s16 * 16, 0.03, 2400);
       }
       // baixo
@@ -199,6 +203,11 @@ class Music {
       if (st % 8 === 4) this.hit(this.layers.drive, t, 2400, 0.18, 0.35);
       // melodia esparsa (eco)
       if (st % 4 === 2 && Math.random() < 0.28) { const n = chord[Math.floor(Math.random() * 4)] + 24 + (Math.random() < 0.3 ? 12 : 0); this.tone(this.layers.lead, 'triangle', this.root + n, t, s16 * 3, 0.05, 3000); }
+      if (this.swamp) {
+        // bolhas: blips senoidais ascendentes sobre o acorde; pulso grave de lodo
+        if (st % 2 === 0 && Math.random() < 0.34) { const n = chord[Math.floor(Math.random() * 4)] + 36 + (Math.random() < 0.4 ? 12 : 0); this.tone(this.layers.lead, 'sine', this.root + n, t, s16 * 1.4, 0.055, 4200); }
+        if (st % 16 === 8) this.tone(this.layers.bass, 'sine', this.root + chord[0] - 12, t, s16 * 5, 0.22, 300);
+      }
       this.nextNote += s16; this.step++;
     }
   }
