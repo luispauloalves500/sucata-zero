@@ -49,7 +49,7 @@ Próximo marco: **Episódio 3 — Pântano Químico** (mundo 3 do GDD).
 - Parte C — sistemas: mundo 2 construído na mesma cena/física com deslocamento X=1000 (`src/world/level-w02.ts`), troca de mundo por luz/névoa/céu (`src/app/ep2.ts`); ECHO [F] (revela objetos escondidos, recarga), Descarga [R], disjuntores, porta temporizada, trilhos magnéticos, trem + emboscada, upload em 3 ondas, reforços por sirene, chefe com reinício; botão ◉ no celular; save/continue guarda o mundo (`flags.world2`); saves antigos com 1-5 concluída ganham a 1-6.
 - Arquivos novos: `src/app/ep2.ts`, `src/world/level-w02.ts`, `src/ai/boss2.ts`, `src/models/enemies2.ts`, `tests/browser/e2e2.mjs`, GLBs e06–e10 e b02.
 - Correções achadas pelo e2e: caixa/transmissor do beco dentro da parede (beco agora é recortado), torretas dentro dos prédios do corredor, inimigos nas prateleiras do arquivo.
-- Testes: ver bloco "Resultados" abaixo.
+- Resultados (03/12/2026): `npm test` 31/31 ✔; `npm run validate` ✔ (19 peças, 14 missões, 10 inimigos, 16 modelos); `npm run build` ✔; `npm run test:movimento` ✔ (movimento suave em todas as áreas); e2e Ep.1 (`e2e.mjs`) desktop 1280×720 + celular 844×390 ✔ sem erros; e2e Ep.2 (`e2e2.mjs`) desktop + celular ✔ (ponte 1-6, 2-1…2-5, S03, chefe, save/load no mundo 2, morte, sem erros de console; ~510 draw calls / ~108k triângulos). Capturas: `/workspace/sucata-shots/ep2/partC/`.
 - Deixado de fora de propósito: animações próprias das esteiras/patins, dublagem, cenas longas, Episódio 3.
 - Pendências: FPS/som em aparelho real; bundle de 5 MB (Rapier); balanceamento do Ep. 2 só com bot.
 - Próxima tarefa: EP3.1.
