@@ -362,7 +362,7 @@ export function buildW03(scene: THREE.Scene, physics: Physics, quality: { propDe
   // canal e comportas
   const GZ = [46, 70, 94];
   GZ.forEach((z, i) => { const g = addGate('lock_' + (i + 1), 0, z, 18, 5.0); markers.set('lock_' + (i + 1), new THREE.Vector3(X(0), 1, z)); });
-  acidPool('canal1', -9, 9, 24, 46, 11); acidPool('canal2', -9, 9, 46, 70, 11); acidPool('canal3', -9, 9, 70, 94, 11);
+  acidPool('canal1', -9, 9, 24, 46, 7); acidPool('canal2', -9, 9, 46, 70, 7); acidPool('canal3', -9, 9, 70, 94, 7);
   // passarelas de descanso (seguras)
   for (const [z0, z1] of [[26.5, 44], [48.5, 68], [72.5, 92]]) { deckAt(-9, -6.2, z0, z1, 0.85); deckAt(6.2, 9, z0, z1, 0.85); }
   // rampinhas de acesso às passarelas
