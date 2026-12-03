@@ -179,6 +179,12 @@ async function interactIn(page, id) { await near(page, id, 1.2); const r = await
   const b0 = await S(page, () => __SZ.boss());
   ok('luta com o SENTINELA VIÁRIO começa', !!b0 && b0.fight);
   await wait(page, 3000); await shot(page, '38-sentinela');
+  { // câmera não pode ficar dentro do corpo do chefe, mesmo com ele colado no jogador
+    const bb = await S(page, () => __SZ.boss()); await tp(page, bb.x, 0.1, bb.z - 3.2, 0); await wait(page, 1500);
+    const cp = await S(page, () => __SZ.camPos()); const bb2 = await S(page, () => __SZ.boss());
+    const d = Math.hypot(cp.x - bb2.x, cp.z - bb2.z);
+    ok('câmera fora do corpo do chefe quando ele está colado', d > 2.4 || cp.y > 5.5, `dist ${d.toFixed(1)} m, y ${cp.y.toFixed(1)}`);
+    await shot(page, '38b-sentinela-perto'); }
   await S(page, () => __SZ.killGenerators()); await wait(page, 600);
   for (let i = 0; i < 14 && (await S(page, () => __SZ.boss())).phase < 2; i++) { await S(page, () => __SZ.damageBoss(160)); await wait(page, 300); }
   ok('Sentinela: fase 2', (await S(page, () => __SZ.boss())).phase >= 2);

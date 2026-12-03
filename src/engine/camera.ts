@@ -20,6 +20,9 @@ export class CameraRig {
   private lookAt = new THREE.Vector3();
   fovBase = 65;
   extraDist = 0;
+  /** corpos grandes (chefes) que a câmera não pode atravessar: centro, raio e altura */
+  avoid: { x: number; z: number; radius: number; height: number }[] = [];
+  private avoidLift = 0;
   /** 0 = distância normal, 1 = câmera colada no personagem */
   closeness = 0;
 
@@ -74,6 +77,21 @@ export class CameraRig {
         if (h !== null) pos.addScaledVector(right, -sgn * (pad - h));
       }
     }
+    // chefe/inimigo gigante: a câmera nunca fica dentro do corpo — aproxima do jogador e, se preciso, sobe
+    let want2Lift = 0;
+    for (const a of this.avoid) {
+      const m = a.radius + 0.9;
+      for (let guard = 0; guard < 24; guard++) {
+        const d = Math.hypot(pos.x - a.x, pos.z - a.z);
+        if (d >= m || pos.y > a.height + 0.4) break;
+        const toPivot = Math.hypot(pivot.x - pos.x, pivot.z - pos.z);
+        if (toPivot < 1.1) { want2Lift = Math.max(want2Lift, a.height + 1.2 - pos.y); break; }
+        pos.x += (pivot.x - pos.x) * 0.12; pos.z += (pivot.z - pos.z) * 0.12; pos.y += (pivot.y + 0.4 - pos.y) * 0.04;
+      }
+      if (Math.hypot(pos.x - a.x, pos.z - a.z) < m && pos.y <= a.height + 0.4) want2Lift = Math.max(want2Lift, a.height + 1.2 - pos.y);
+    }
+    this.avoidLift = damp(this.avoidLift, want2Lift, 6, dt);
+    pos.y += this.avoidLift;
     this.lookAt.copy(pivot).addScaledVector(back, -6);
     if (this.lockTarget) this.lookAt.lerp(this.lockTarget, 0.25);
     if (this.override) {

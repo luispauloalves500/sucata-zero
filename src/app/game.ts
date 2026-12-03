@@ -1116,6 +1116,16 @@ export class Game implements GameCtx {
       if (this.boss && this.cinematic > 0) this.cam.override.look.set(this.boss.pos.x, 3, this.boss.pos.z);
       if (this.mode === 'title') { const t = performance.now() / 1000; this.cam.override.pos.set(Math.sin(t * 0.06) * 13 - 2, 5.5 + Math.sin(t * 0.1), Math.cos(t * 0.06) * 13 - 2); this.cam.override.look.set(-2, 1.5, -2); }
     }
+    this.cam.avoid.length = 0;
+    this.cam.extraDist = 0;
+    if (this.boss?.alive && this.boss.state !== 'dormant' && !this.cam.override) {
+      const bp = this.boss.pos, bd = Math.hypot(bp.x - P.pos.x, bp.z - P.pos.z);
+      this.cam.avoid.push({ x: bp.x, z: bp.z, radius: this.boss.radius, height: this.boss.height });
+      // enquadra o chefe: quanto mais perto, mais a câmera recua e olha um pouco por cima
+      const k = clamp(1 - (bd - 4) / 14, 0, 1);
+      this.cam.extraDist = k * 2.6;
+      if (this.bossFight) this.cam.pitch += (Math.max(this.cam.pitch, 0.2 + k * 0.22) - this.cam.pitch) * Math.min(1, realDt * 2.5);
+    }
     this.cam.lockTarget = P.lockTarget ? P.lockTarget.lockPoint(new THREE.Vector3()) : null;
     this.cam.update(realDt, P.robot.root.position, this.physics, P.heading, P.lastSpeed > 0.5);
     (this.scene.userData as any).camPos = this.cam.cam.position;
@@ -1276,6 +1286,7 @@ export class Game implements GameCtx {
       traceStop: () => { const t = g.trace; g.trace = null; return t; },
       screen: () => document.querySelector('#screens .screen:last-child')?.className ?? '',
       world: () => g.world,
+      camPos: () => ({ x: g.cam.cam.position.x, y: g.cam.cam.position.y, z: g.cam.cam.position.z }),
       layout: () => ({ items: g.level.interactables.map((i) => ({ id: i.id, x: i.pos.x, y: i.pos.y, z: i.pos.z })), spawns: g.level.spawns.map((e) => ({ id: e.id, x: e.x, y: e.y ?? 0, z: e.z })), trig: g.level.triggers.map((t) => ({ id: t.id, x: (t.box.minX + t.box.maxX) / 2, y: t.box.minY, z: (t.box.minZ + t.box.maxZ) / 2 })), terms: g.level.terminals.map((t) => ({ id: t.id, x: t.respawn.x, y: 0.2, z: t.respawn.z })) }),
       ray: (x: number, y: number, z: number) => g.physics.rayStatic(x, y, z, 0, -1, 0, 60),
       marker: (id: string) => { const v = g.level.markers.get(id); return v ? { x: v.x, y: v.y, z: v.z } : null; },
