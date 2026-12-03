@@ -8,6 +8,7 @@ import { questEvent, applyReward } from '../../src/progression/quests';
 import { addXp, xpToNext } from '../../src/progression/leveling';
 import { checksum, validateState, parseImport, migrate, SaveStore, MemoryBackend } from '../../src/persistence/save';
 import { NavGrid } from '../../src/world/builder';
+import { Hazards } from '../../src/world/hazards';
 
 describe('dano', () => {
   it('mínimo 1 e NaN seguro', () => {
@@ -217,5 +218,86 @@ describe('Episódio 2 — Cidade Morta', () => {
     expect(ITEMS['P04'].abilities).toContain('echo'); expect(ITEMS['P09'].abilities).toContain('arc');
     expect(QUESTS.filter((q) => q.id.startsWith('2-')).length).toBe(6);
     for (const q of QUESTS) for (const u of q.unlocks) expect(QUESTS.some((x) => x.id === u), u).toBe(true);
+  });
+});
+
+describe('Episódio 3 — Pântano Químico', () => {
+  const ev = (s: any, list: any[]) => list.forEach((e) => questEvent(s, e));
+  const toEp3 = () => {
+    const s = newGame();
+    for (const id of ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '2-1', '2-2', '2-3', '2-4', '2-5']) s.quests[id] = { state: 'complete', stage: 99 } as any;
+    s.quests['2-6'] = { state: 'active', stage: 0 } as any;
+    return s;
+  };
+  it('2-6 (viaduto) libera 3-1; S05 só depois do 3-1', () => {
+    const s = toEp3();
+    ev(s, [{ type: 'reach', id: 'r_w3' }]);
+    expect(s.quests['2-6'].state).toBe('complete');
+    expect(s.quests['3-1'].state).toBe('active');
+    expect(s.quests['S05']).toBeUndefined();
+  });
+  it('3-1: traje → comportas → válvula-mestra, na ordem', () => {
+    const s = toEp3(); ev(s, [{ type: 'reach', id: 'r_w3' }]);
+    ev(s, [{ type: 'reach', id: 'r_locks_end' }, { type: 'interact', id: 'valve_main' }]);
+    expect(s.quests['3-1'].stage).toBe(0); // fora de ordem não vale
+    ev(s, [{ type: 'interact', id: 'suit_locker' }, { type: 'reach', id: 'r_locks_end' }, { type: 'interact', id: 'valve_main' }]);
+    expect(s.quests['3-1'].state).toBe('complete');
+    expect(s.quests['3-2'].state).toBe('active'); expect(s.quests['S05'].state).toBe('active');
+  });
+  it('3-2: contagem de válvulas/bombas exige ids distintos; S06 libera depois', () => {
+    const s = toEp3(); ev(s, [{ type: 'reach', id: 'r_w3' }, { type: 'interact', id: 'suit_locker' }, { type: 'reach', id: 'r_locks_end' }, { type: 'interact', id: 'valve_main' }]);
+    ev(s, [{ type: 'reach', id: 'r_greenhouse' }, { type: 'interact', id: 'liria' }]);
+    ev(s, [{ type: 'interact', id: 'valve_b' }, { type: 'interact', id: 'valve_b' }, { type: 'interact', id: 'valve_r' }, { type: 'interact', id: 'valve_g' }]);
+    expect(s.quests['3-2'].stage).toBe(2);
+    ev(s, [{ type: 'interact', id: 'valve_y' }, { type: 'interact', id: 'pump_a' }, { type: 'interact', id: 'pump_b' }, { type: 'interact', id: 'pump_b' }]);
+    expect(s.quests['3-2'].stage).toBe(3);
+    ev(s, [{ type: 'interact', id: 'pump_c' }, { type: 'interact', id: 'liria' }]);
+    expect(s.quests['3-2'].state).toBe('complete');
+    expect(s.quests['3-3'].state).toBe('active'); expect(s.quests['S06'].state).toBe('active');
+  });
+  it('3-5: chefe → P25 → equipar → console → P21 → equipar → topo', () => {
+    const s = newGame(); s.quests['3-5'] = { state: 'active', stage: 0 } as any;
+    ev(s, [{ type: 'reach', id: 'r_arena35' }, { type: 'boss', id: 'B03' }, { type: 'collect', itemId: 'P25' }, { type: 'equip', itemId: 'P25' }]);
+    expect(s.quests['3-5'].stage).toBe(4);
+    ev(s, [{ type: 'reach', id: 'r_tower_top' }]); // atalho sem o console não vale
+    expect(s.quests['3-5'].stage).toBe(4);
+    ev(s, [{ type: 'interact', id: 'tower_console' }, { type: 'collect', itemId: 'P21' }, { type: 'equip', itemId: 'P21' }, { type: 'reach', id: 'r_tower_top' }]);
+    expect(s.quests['3-5'].state).toBe('complete');
+  });
+  it('peças do Ep3: habilidades, slots e stats', () => {
+    for (const id of ['P05', 'P21', 'P25']) expect(ITEMS[id], id).toBeDefined();
+    expect(ITEMS['P21'].abilities).toContain('doubleJump'); expect(ITEMS['P21'].slot).toBe('legs');
+    expect(ITEMS['P25'].abilities).toContain('corrosionRes'); expect(ITEMS['P25'].slot).toBe('body');
+    expect(ITEMS['P05'].abilities).toContain('filter'); expect(ITEMS['P05'].slot).toBe('head');
+    const s = newGame(); const p = inv.grantPart(s, 'P21', 't')!; expect(p).toBeTruthy();
+    expect(QUESTS.filter((q) => q.id.startsWith('3-')).length).toBe(5);
+    for (const q of QUESTS) for (const u of q.unlocks) expect(QUESTS.some((x) => x.id === u), u).toBe(true);
+  });
+  it('save: flags numéricas do Ep3 sobrevivem ao JSON e à validação', () => {
+    const s = newGame(); s.flags['world3'] = true; s.flags['suit_on'] = true; s.flags['q:3-2:valves'] = 3; s.bossFlags['B03'] = true;
+    const r = JSON.parse(JSON.stringify(s)); expect(validateState(r).ok).toBe(true); expect(r.flags['q:3-2:valves']).toBe(3);
+  });
+});
+
+describe('perigos do pântano (exposição)', () => {
+  const mk = (abil: string[], suit: boolean) => new Hazards({ stats: { abilities: new Set(abil) }, state: { flags: { suit_on: suit } } } as any);
+  it('proteções se multiplicam: traje 0.5, filtro 0.5, âmbar 0.12', () => {
+    expect(mk([], false).protection()).toBe(1);
+    expect(mk([], true).protection()).toBe(0.5);
+    expect(mk(['filter'], true).protection()).toBe(0.25);
+    expect(mk(['filter', 'corrosionRes'], true).protection()).toBeCloseTo(0.03, 5);
+  });
+  it('zonas: retângulo, círculo, altura de plataforma e desligamento', () => {
+    const h = mk([], false);
+    h.setStatic([
+      { id: 'a', kind: 'acid', x: 0, z: 0, w: 10, d: 10, y: 0, rate: 10, enabled: true, ttl: Infinity },
+      { id: 'b', kind: 'spore', x: 50, z: 0, r: 4, y: 0.9, rate: 9, enabled: true, ttl: Infinity },
+    ]);
+    expect(h.zoneAt(2, 0, 2)?.id).toBe('a');
+    expect(h.zoneAt(2, 0.9, 2)).toBeNull(); // plataforma de 0,9 m é segura
+    expect(h.zoneAt(6, 0, 0)).toBeNull();
+    expect(h.zoneAt(50, 0.9, 3)?.id).toBe('b');
+    expect(h.zoneAt(50, 0.9, 5)).toBeNull();
+    h.statics[0].enabled = false; expect(h.zoneAt(2, 0, 2)).toBeNull();
   });
 });

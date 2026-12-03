@@ -158,7 +158,7 @@ export const ENDING2 = {
     'Z-01 olha as esteiras novas. Elas vão atravessar o que o ferro-velho nunca teve: lama.',
     '"Se eles estão vivos lá embaixo", pensa Z-01, "a ORDEM mentiu."',
   ],
-  next: 'Próximo: MUNDO 3 — PÂNTANO QUÍMICO (em desenvolvimento)',
+  next: 'Siga o viaduto ao norte para entrar no PÂNTANO QUÍMICO — Episódio 3',
 };
 
 export const ENDING = {
