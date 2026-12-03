@@ -40,6 +40,10 @@ export interface EnemyDef {
   xp: number;
   loot: { scrap: [number, number]; alloy?: number; cells?: number };
   weakBack?: boolean;
+  /** reduz o dano de golpes vindos de frente (escudo/sinal) */
+  frontGuard?: number;
+  /** chama reforços (drones) após ficar alerta por alguns segundos */
+  calls?: boolean;
   steals?: boolean;
   role: string;
 }
@@ -76,6 +80,52 @@ export const ENEMIES: Record<string, EnemyDef> = {
     perception: { range: 16, fov: 360 }, preferredRange: 5, xp: 22, loot: { scrap: [8, 14], cells: 1 }, steals: true, role: 'voa, rouba sucata',
     attacks: [{ id: 'beam', kind: 'beam', windupClip: 'windup', attackClip: 'attack', windup: 0.9, active: 0.5, recovery: 0.8, damage: 1.1, range: 7, reach: 0, radius: 1.3, stagger: 10, telegraph: 'yellow', blockable: true, type: 'electric', cooldown: 2.4 }],
   },
+
+  // ---------------- Mundo 2 — Cidade Morta (GDD §9.3) ----------------
+  E06: {
+    id: 'E06', name: 'Guarda Semáforo', model: 'e06', hp: 150, attack: 13, defense: 22, stability: 90, radius: 0.7, height: 2.1, walkSpeed: 1.3, runSpeed: 2.8,
+    perception: { range: 14, fov: 110 }, preferredRange: 2.2, xp: 60, loot: { scrap: [28, 40], alloy: 0.6 }, weakBack: true, frontGuard: 0.45, role: 'escudo e bloqueio de corredor',
+    attacks: [
+      { id: 'bash', kind: 'melee', windupClip: 'windup', attackClip: 'attack', windup: 0.75, active: 0.14, recovery: 0.8, recoverClip: 'recover', damage: 1.3, range: 2.5, reach: 1.5, radius: 1.0, stagger: 28, telegraph: 'red', blockable: true, type: 'kinetic', cooldown: 1.8 },
+      { id: 'advance', kind: 'charge', windupClip: 'windup', attackClip: 'advance', windup: 0.9, active: 0.7, recovery: 1.2, recoverClip: 'recover', damage: 1.0, range: 7, reach: 1.0, radius: 1.1, speed: 5.5, stagger: 30, telegraph: 'red', blockable: false, type: 'kinetic', cooldown: 4.5 },
+    ],
+  },
+  E07: {
+    id: 'E07', name: 'Drone Vigia', model: 'e07', hp: 36, attack: 7, defense: 0, stability: 16, radius: 0.45, height: 2.6, walkSpeed: 2.8, runSpeed: 4.6, flying: true,
+    perception: { range: 18, fov: 120 }, preferredRange: 6, xp: 24, loot: { scrap: [8, 14], cells: 1 }, calls: true, role: 'descobre o jogador e chama reforços',
+    attacks: [{ id: 'zap', kind: 'beam', windupClip: 'windup', attackClip: 'attack', windup: 0.85, active: 0.45, recovery: 0.9, damage: 1.0, range: 8, reach: 0, radius: 1.2, stagger: 10, telegraph: 'yellow', blockable: true, type: 'electric', cooldown: 2.6 }],
+  },
+  E08: {
+    id: 'E08', name: 'Moto-Patrulha', model: 'e08', hp: 95, attack: 12, defense: 8, stability: 42, radius: 0.7, height: 1.3, walkSpeed: 2.2, runSpeed: 5.2,
+    perception: { range: 18, fov: 130 }, preferredRange: 4, xp: 48, loot: { scrap: [22, 34], alloy: 0.4 }, role: 'investidas em linhas previsíveis',
+    attacks: [
+      { id: 'run', kind: 'charge', windupClip: 'windup', attackClip: 'charge', windup: 0.85, active: 0.85, recovery: 1.5, recoverClip: 'recover', damage: 1.4, range: 15, reach: 1.0, radius: 1.0, speed: 14, stagger: 26, telegraph: 'red', blockable: false, type: 'kinetic', cooldown: 3.8 },
+      { id: 'swipe', kind: 'melee', windupClip: 'windup_s', attackClip: 'swipe', windup: 0.5, active: 0.12, recovery: 0.55, damage: 0.9, range: 2.3, reach: 1.4, radius: 0.9, stagger: 14, telegraph: 'amber', blockable: true, type: 'kinetic', cooldown: 1.5 },
+    ],
+  },
+  E09: {
+    id: 'E09', name: 'Torreta Urbana', model: 'e09', hp: 85, attack: 11, defense: 12, stability: 50, radius: 0.65, height: 2.0, walkSpeed: 0, runSpeed: 0,
+    perception: { range: 22, fov: 150 }, preferredRange: 20, xp: 50, loot: { scrap: [24, 36], alloy: 0.5, cells: 1 }, role: 'controle à distância; laser prévio no chão',
+    attacks: [{ id: 'laser', kind: 'beam', windupClip: 'windup', attackClip: 'attack', windup: 1.15, active: 0.5, recovery: 1.1, damage: 1.5, range: 22, reach: 0, radius: 1.5, stagger: 18, telegraph: 'red', blockable: true, type: 'electric', cooldown: 2.8 }],
+  },
+  E10: {
+    id: 'E10', name: 'Perseguidor de Telhado', model: 'e10', hp: 72, attack: 11, defense: 4, stability: 26, radius: 0.5, height: 1.7, walkSpeed: 2.4, runSpeed: 6.2,
+    perception: { range: 18, fov: 140 }, preferredRange: 2.6, xp: 44, loot: { scrap: [20, 30], alloy: 0.35 }, role: 'salta entre pontos altos',
+    attacks: [
+      { id: 'pounce', kind: 'leap', windupClip: 'windup', attackClip: 'leap', windup: 0.65, active: 0.5, recovery: 0.9, damage: 1.3, range: 10, reach: 0.7, radius: 1.0, speed: 11, stagger: 18, telegraph: 'amber', blockable: true, type: 'kinetic', cooldown: 3.2 },
+      { id: 'claw', kind: 'melee', windupClip: 'windup_c', attackClip: 'claw', windup: 0.4, active: 0.12, recovery: 0.5, damage: 0.9, range: 2.0, reach: 1.3, radius: 0.8, stagger: 10, telegraph: 'amber', blockable: true, type: 'kinetic', cooldown: 1.2 },
+    ],
+  },
+};
+
+export const BOSS_B02 = {
+  id: 'B02', name: 'SENTINELA VIÁRIO', hp: 2000, attack: 17, defense: 14, stability: 260,
+  phases: [
+    { id: 1, name: 'Patrulha', from: 1.0, to: 0.7 },
+    { id: 2, name: 'Bloqueio', from: 0.7, to: 0.35 },
+    { id: 3, name: 'Fuga', from: 0.35, to: 0 },
+  ],
+  xp: 700,
 };
 
 export const BOSS_B01 = {

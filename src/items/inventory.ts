@@ -113,7 +113,7 @@ export function dismantle(s: GameState, instanceId: string): TxResult & { refund
 export interface Stats {
   hpMax: number; enMax: number; attack: number; defense: number; stagger: number; crit: number;
   jumpMul: number; speedMul: number; enRegen: number; dodgeCost: number; blockReduce: number;
-  weight: number; capacity: number; abilities: Set<Ability>; moveset: 'none' | 'rivet' | 'hammer';
+  weight: number; capacity: number; abilities: Set<Ability>; moveset: 'none' | 'rivet' | 'hammer' | 'saw' | 'ion';
 }
 export function computeStats(s: GameState): Stats {
   const L = s.player.level;

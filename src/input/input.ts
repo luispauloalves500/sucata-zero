@@ -1,12 +1,12 @@
 // Entrada unificada: teclado/mouse, gamepad e toque (GDD §16.3)
-export type Action = 'attack' | 'heavy' | 'jump' | 'dodge' | 'block' | 'ability' | 'interact' | 'lock' | 'pause' | 'shoulder';
-export const ACTIONS: Action[] = ['attack', 'heavy', 'jump', 'dodge', 'block', 'ability', 'interact', 'lock', 'pause', 'shoulder'];
+export type Action = 'attack' | 'heavy' | 'jump' | 'dodge' | 'block' | 'ability' | 'module' | 'interact' | 'lock' | 'pause' | 'shoulder';
+export const ACTIONS: Action[] = ['attack', 'heavy', 'jump', 'dodge', 'block', 'ability', 'module', 'interact', 'lock', 'pause', 'shoulder'];
 
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   attack: ['Mouse0', 'KeyJ'], heavy: ['Mouse2', 'KeyK'], jump: ['Space'], dodge: ['ShiftLeft', 'ShiftRight'], block: ['KeyQ'],
-  ability: ['KeyR'], interact: ['KeyE'], lock: ['Tab', 'Mouse1'], pause: ['Escape', 'KeyP'], shoulder: ['KeyV'],
+  ability: ['KeyR'], module: ['KeyF'], interact: ['KeyE'], lock: ['Tab', 'Mouse1'], pause: ['Escape', 'KeyP'], shoulder: ['KeyV'],
 };
-const PAD: Record<Action, number[]> = { attack: [2], heavy: [3], jump: [0], dodge: [1], block: [4], ability: [5], interact: [2], lock: [11], pause: [9], shoulder: [10] };
+const PAD: Record<Action, number[]> = { attack: [2], heavy: [3], jump: [0], dodge: [1], block: [4], ability: [5], module: [7], interact: [2], lock: [11], pause: [9], shoulder: [10] };
 
 export class Input {
   move = { x: 0, y: 0 }; // x direita, y frente

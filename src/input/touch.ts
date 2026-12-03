@@ -9,6 +9,7 @@ const BUTTONS: Btn[] = [
   { a: 'dodge', label: '»', cls: 'tb-dodge' },
   { a: 'block', label: '⛨', cls: 'tb-block' },
   { a: 'ability', label: '⚙', cls: 'tb-ability' },
+  { a: 'module', label: '◉', cls: 'tb-module' },
   { a: 'lock', label: '◎', cls: 'tb-lock' },
 ];
 
@@ -21,7 +22,7 @@ export class TouchControls {
   private knob: HTMLDivElement;
   private base: HTMLDivElement;
   interactBtn: HTMLButtonElement;
-  abilityBtn: HTMLButtonElement | null = null;
+  abilityBtn: HTMLButtonElement | null = null; moduleBtn: HTMLButtonElement | null = null;
   fixed = false;
   visible = false;
 
@@ -38,6 +39,7 @@ export class TouchControls {
       el.className = 'tb ' + b.cls; el.dataset.a = b.a; el.textContent = b.label; el.setAttribute('aria-label', b.a);
       btns.appendChild(el);
       if (b.a === 'ability') this.abilityBtn = el;
+      if (b.a === 'module') this.moduleBtn = el;
     }
     this.interactBtn = this.root.querySelector('.tb-interact')!;
     this.root.querySelectorAll<HTMLButtonElement>('.tb').forEach((el) => {
@@ -94,5 +96,5 @@ export class TouchControls {
   }
   show(v: boolean) { this.visible = v; this.root.style.display = v ? 'block' : 'none'; }
   setInteract(label: string | null) { this.interactBtn.style.display = label ? 'flex' : 'none'; if (label) this.interactBtn.textContent = label; }
-  setAbility(enabled: boolean) { if (this.abilityBtn) this.abilityBtn.style.display = enabled ? 'flex' : 'none'; }
+  setAbility(enabled: boolean, module = false) { if (this.abilityBtn) this.abilityBtn.style.display = enabled ? 'flex' : 'none'; if (this.moduleBtn) this.moduleBtn.style.display = module ? 'flex' : 'none'; }
 }

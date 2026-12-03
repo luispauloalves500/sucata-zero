@@ -1,15 +1,15 @@
 # SUCATA ZERO — CHECKPOINT DE DESENVOLVIMENTO
 
 > **Data inicial:** 16/11/2026 · **Última atualização:** 24/11/2026
-> **Estado:** EPISÓDIO 1 (FERRO-VELHO 09) IMPLEMENTADO, REVISADO (QA-002), TESTADO EM CHROMIUM HEADLESS E PUBLICADO
+> **Estado:** EPISÓDIOS 1 (FERRO-VELHO 09) E 2 (CIDADE MORTA) IMPLEMENTADOS, TESTADOS EM CHROMIUM HEADLESS E PUBLICADOS
 > **Documento principal:** `docs/GDD.md` (GDD v1.0) · análise: `ANALISE.md` · revisão do Ep. 1: `docs/ANALISE-FASE1.md`
 > **Repositório GitHub:** https://github.com/luispauloalves500/sucata-zero
 > **Publicação:** https://luispauloalves500.github.io/sucata-zero/ (GitHub Actions → Pages)
 
 ## 1. Marco atual
 
-**M0 + M1 + Episódio 1 completo** (região Ferro-Velho 09, missões 1-1 a 1-5, secundárias S01/S02, chefe O COMPACTADOR, Braço TENSOR com guincho).
-Próximo marco: **Episódio 2 — Cidade Morta** (mundo 2 do GDD).
+**M0 + M1 + Episódio 1 + Episódio 2 completos** (Ferro-Velho 09: 1-1…1-5 + ponte 1-6; Cidade Morta: 2-1…2-5, secundária S03, chefe SENTINELA VIÁRIO, Esteiras LAGARTA).
+Próximo marco: **Episódio 3 — Pântano Químico** (mundo 3 do GDD).
 
 ### Status geral
 
@@ -33,14 +33,26 @@ Próximo marco: **Episódio 2 — Cidade Morta** (mundo 2 do GDD).
 | Ambientação / pós-processamento | ✅ | QA-002: env map, bloom+gradação, decalques, detritos, galpão com telhado, arena da Prensa — `/workspace/sucata-shots/v2/comparacao-antes-depois.jpg` |
 | Publicação | ✅ | URL pública HTTP 200, carrega sem erros |
 
-## 2. Próxima tarefa: EP2.1 — Cidade Morta
+## 2. Próxima tarefa: EP3.1 — Pântano Químico
 
 1. Testar em celular real e PC com GPU; registrar FPS e ajustar perfis de qualidade.
 2. Árvore de circuitos (pontos já são acumulados no save).
-3. Mundo 2: novo bioma, inimigos E06–E10, chefe 2, peças P13+.
+3. Mundo 3: Pântano Químico (as Esteiras LAGARTA, já obtidas, atravessam lama). Animações próprias das esteiras/patins (hoje são anexos estáticos nos pés).
 4. Predefinições de montagem (presets) e mais slots de habilidade.
 
 ## 3. Histórico de ciclos
+
+### 2026-12-03 — EP2-001: Episódio 2 "Cidade Morta" (Parte C) + animações/fases (Parte B)
+- Objetivo: melhorar o funcionamento das fases e as animações do Ep. 1 e entregar o Episódio 2 inteiro do GDD.
+- Parte B (commit `a25e68f`): passada por IK com contato real do pé, camada procedural (inclinação, olhar, aceleração), poses de ataque/golpe/morte refeitas, GLBs regenerados, teste de contato do pé. Parte A (`bc9a35e`): interpolação de render de inimigos/chefe, aviso de etapa concluída, dica de troca de peça, intro curta na nova tentativa.
+- Parte C — conteúdo: missão-ponte 1-6 (saída do Ferro-Velho → troca de mundo com fade), 2-1…2-5, S03; 5 inimigos (E06 Guarda Semáforo com escudo frontal, E07 Drone Vigia que chama reforços, E08 Moto-Patrulha, E09 Torreta Urbana, E10 Perseguidor de Telhado), chefe B02 SENTINELA VIÁRIO (3 fases, geradores protetores, grades elétricas, pilares), 6 peças (P04 Radar ECHO, P09 Bobina de Arco, P13, P14, P19 Esteiras LAGARTA, P20), golpes novos (Serra de Faixa, Lança de Íon com ataque à distância), 3 memórias, cena final do episódio.
+- Parte C — sistemas: mundo 2 construído na mesma cena/física com deslocamento X=1000 (`src/world/level-w02.ts`), troca de mundo por luz/névoa/céu (`src/app/ep2.ts`); ECHO [F] (revela objetos escondidos, recarga), Descarga [R], disjuntores, porta temporizada, trilhos magnéticos, trem + emboscada, upload em 3 ondas, reforços por sirene, chefe com reinício; botão ◉ no celular; save/continue guarda o mundo (`flags.world2`); saves antigos com 1-5 concluída ganham a 1-6.
+- Arquivos novos: `src/app/ep2.ts`, `src/world/level-w02.ts`, `src/ai/boss2.ts`, `src/models/enemies2.ts`, `tests/browser/e2e2.mjs`, GLBs e06–e10 e b02.
+- Correções achadas pelo e2e: caixa/transmissor do beco dentro da parede (beco agora é recortado), torretas dentro dos prédios do corredor, inimigos nas prateleiras do arquivo.
+- Testes: ver bloco "Resultados" abaixo.
+- Deixado de fora de propósito: animações próprias das esteiras/patins, dublagem, cenas longas, Episódio 3.
+- Pendências: FPS/som em aparelho real; bundle de 5 MB (Rapier); balanceamento do Ep. 2 só com bot.
+- Próxima tarefa: EP3.1.
 
 ### 2026-11-24 — QA-002: análise crítica e polimento do Episódio 1
 - Objetivo: analisar a fase 1 a fundo (bugs, navegação, visual, combate, HUD, celular, S01/S02) e corrigir/melhorar por prioridade.

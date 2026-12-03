@@ -73,6 +73,14 @@ export class Particles {
       }
     }
   }
+  /** raio instantâneo: fileira de partículas brilhantes ao longo do segmento */
+  bolt(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, color = 0x7ff6ff) {
+    const n = Math.max(6, Math.round(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * 2.2 * Math.max(0.5, this.density)));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      this.spawn({ x: a.x + (b.x - a.x) * t + (Math.random() - 0.5) * 0.12, y: a.y + (b.y - a.y) * t + (Math.random() - 0.5) * 0.12, z: a.z + (b.z - a.z) * t + (Math.random() - 0.5) * 0.12 }, { x: 0, y: 0, z: 0 }, i % 3 ? color : 0xffffff, 0.16 + Math.random() * 0.05, 0.14 + Math.random() * 0.06, { drag: 0, glow: 3.5 });
+    }
+  }
   update(dt: number) {
     for (let i = 0; i < MAX; i++) {
       if (this.life[i] <= 0) continue;

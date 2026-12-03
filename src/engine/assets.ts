@@ -54,7 +54,7 @@ export class Assets {
   }
 }
 
-const KEEP = /^(eye|batonTip|exhaust|weak|sawHub|coreGlow|beamer|lens|torch|stub_spark|fist[LR])/;
+const KEEP = /^(eye|batonTip|exhaust|weak|sawHub|coreGlow|beamer|lens|torch|stub_spark|fist[LR]|signal|visor|headlight|weakAxle|muzzle)/;
 
 /** junta malhas estáticas sob cada nó animado, por material — reduz draw calls ~5-10x */
 export function optimizeRig(root: THREE.Object3D, clips: THREE.AnimationClip[]) {

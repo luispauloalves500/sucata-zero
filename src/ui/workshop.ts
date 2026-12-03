@@ -13,7 +13,7 @@ const STAT_ROWS: [keyof Stats, string, (v: number) => string][] = [
   ['stagger', 'Impacto', (v) => String(v)], ['crit', 'Crítico', (v) => Math.round(v * 100) + '%'], ['speedMul', 'Velocidade', (v) => Math.round(v * 100) + '%'],
   ['jumpMul', 'Salto', (v) => Math.round(v * 100) + '%'], ['blockReduce', 'Bloqueio', (v) => Math.round(v * 100) + '%'], ['dodgeCost', 'Custo esquiva', (v) => String(v)],
 ];
-const ABIL: Record<string, string> = { winch: 'Guincho [R]', heavyImpact: 'Golpe pesado', aimAssist: 'Assistência de mira', revealCaches: 'Revela contêineres', scrapSense: 'Sentido de sucata', highJump: 'Salto alto', strongBlock: 'Bloqueio forte', energyRegen: 'Regeneração' };
+const ABIL: Record<string, string> = { winch: 'Guincho [R]', heavyImpact: 'Golpe pesado', aimAssist: 'Assistência de mira', revealCaches: 'Revela contêineres', scrapSense: 'Sentido de sucata', highJump: 'Salto alto', strongBlock: 'Bloqueio forte', energyRegen: 'Regeneração', echo: 'Radar [F]', arc: 'Descarga [R]', slide: 'Deslize', tread: 'Tração' };
 const ICON: Record<Slot, string> = { head: '◉', armL: '⟨', armR: '⟩', legs: '╨', body: '▣', core: '✹' };
 
 export class Workshop {
@@ -93,7 +93,7 @@ export class Workshop {
       const canUp = this.mode === 'full' && upc && canAfford(s, upc);
       const required = REQUIRED_SLOTS.includes(this.slot);
       detail = `<h3>${esc(selD.name)}${selP.upgrade ? ` +${selP.upgrade}` : ''}</h3><p class="desc">${esc(selD.desc)}</p>
-        <div class="tags">${selD.abilities.map((x) => `<span>${ABIL[x] ?? x}</span>`).join('')}${selD.moveset ? `<span>Combo: ${selD.moveset === 'rivet' ? 'Rebitador' : 'Martelo'}</span>` : ''}${selD.essential ? '<span class="ess">Essencial</span>' : ''}</div>
+        <div class="tags">${selD.abilities.map((x) => `<span>${ABIL[x] ?? x}</span>`).join('')}${selD.moveset ? `<span>Combo: ${({ rivet: 'Rebitador', hammer: 'Martelo', saw: 'Serra', ion: 'Íons à distância' } as Record<string, string>)[selD.moveset]}</span>` : ''}${selD.essential ? '<span class="ess">Essencial</span>' : ''}</div>
         <p class="origin">Origem: ${esc(selD.origin)} • Peso ${selD.weight}</p>
         <div class="acts">
           ${eq ? (required ? '<button class="mbtn" disabled>Equipada</button>' : `<button class="mbtn" data-act="unequip" data-v="${this.slot}">Remover</button>`) : `<button class="mbtn primary" data-act="equip" data-v="${selP.instanceId}" ${previewW > cap ? 'disabled' : ''}>${previewW > cap ? 'Carga excedida' : 'Equipar'}</button>`}

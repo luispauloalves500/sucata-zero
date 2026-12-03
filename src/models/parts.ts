@@ -178,6 +178,110 @@ function legs(id: string, spring: boolean): THREE.Object3D {
   return p;
 }
 
+
+// ---------------- Episódio 2 — Cidade Morta ----------------
+function P04(): THREE.Object3D { // Radar ECHO
+  const m = M(); const p = part('P04'); const h = sock(p, 'SOCKET_HEAD');
+  headBase(h, m);
+  h.add(mesh(rbox(0.22, 0.05, 0.02, 0.018), m.cyan, [0, 0.145, 0.157], [0, 0, 0], 'eye'));
+  // antena parabólica giratória no topo
+  const dish = node('radar', [0, 0.3, -0.02], h);
+  dish.add(mesh(cyl(0.015, 0.02, 0.1, 8), m.joint, [0, 0.03, 0]));
+  dish.add(mesh(new THREE.SphereGeometry(0.11, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), m.copper, [0, 0.1, 0.01], [-Math.PI / 2.5, 0, 0]));
+  dish.add(mesh(cyl(0.006, 0.006, 0.12, 6), m.steel, [0, 0.17, 0.07], [Math.PI / 2.5, 0, 0]));
+  dish.add(mesh(sph(0.018, 8, 6), m.amberGlow, [0, 0.19, 0.12]));
+  // antenas laterais
+  for (const sx of [1, -1]) {
+    h.add(mesh(cyl(0.005, 0.005, 0.22, 6), m.joint, [0.15 * sx, 0.33, -0.08], [0, 0, 0.18 * sx]));
+    h.add(mesh(sph(0.016, 8, 6), m.cyan, [0.17 * sx, 0.44, -0.08]));
+  }
+  rivets(h, m.steel, [-0.12, 0.235, 0.141], [0.12, 0.235, 0.141], 5, 0.008);
+  return p;
+}
+function P09(): THREE.Object3D { // Bobina de Arco (braço E)
+  const m = M(); const p = part('P09');
+  const u = sock(p, 'SOCKET_ARM_L_UPPER'); upperArm(u, m, m.dark, 0.07);
+  u.add(mesh(rbox(0.02, 0.12, 0.1, 0.006), m.cyan, [0.07, -0.12, 0]));
+  const f = sock(p, 'SOCKET_ARM_L_FORE');
+  f.add(mesh(rbox(0.12, 0.2, 0.12, 0.03), m.dark, [0, -0.11, 0]));
+  const coil = node('coil', [0, -0.26, 0], f);
+  coil.add(mesh(cyl(0.05, 0.05, 0.16, 14), m.steelDark, [0, -0.02, 0]));
+  for (let i = 0; i < 5; i++) coil.add(mesh(tor(0.062, 0.012, 6, 16), m.copper, [0, 0.04 - i * 0.032, 0], [Math.PI / 2, 0, 0]));
+  coil.add(mesh(sph(0.055, 12, 8), m.cyan, [0, -0.14, 0], [0, 0, 0], 'coreGlowArc'));
+  for (const sx of [1, -1]) coil.add(mesh(cone(0.014, 0.1, 6), m.steel, [0.07 * sx, -0.12, 0], [0, 0, Math.PI * 0.85 * sx]));
+  hose(f, m.copper, [[0.06, 0, -0.03], [0.08, -0.12, -0.05], [0.04, -0.22, -0.04]], 0.01, 8);
+  return p;
+}
+function P13(): THREE.Object3D { // Serra Circular (braço D)
+  const m = M(); const p = part('P13');
+  const u = sock(p, 'SOCKET_ARM_R_UPPER'); upperArm(u, m, m.steelDark, 0.075);
+  const f = sock(p, 'SOCKET_ARM_R_FORE');
+  f.add(mesh(rbox(0.14, 0.2, 0.14, 0.03), m.steelDark, [0, -0.1, 0]));
+  f.add(mesh(rbox(0.05, 0.1, 0.05, 0.01), m.hazard, [0.08, -0.1, 0]));
+  const saw = node('saw', [0, -0.26, 0.12], f);
+  saw.add(mesh(cyl(0.2, 0.2, 0.025, 28), m.steel, [0, 0, 0], [0, 0, Math.PI / 2]));
+  saw.add(mesh(cyl(0.06, 0.06, 0.06, 12), m.copper, [0, 0, 0], [0, 0, Math.PI / 2]));
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; saw.add(mesh(cone(0.032, 0.07, 3), m.steel, [0, Math.sin(a) * 0.21, Math.cos(a) * 0.21], [Math.PI / 2 - a, 0, 0])); }
+  saw.add(mesh(rbox(0.1, 0.1, 0.06, 0.02), m.dark, [0, 0, -0.06]));
+  hose(f, m.copper, [[-0.07, 0, 0], [-0.1, -0.15, 0.02], [-0.06, -0.26, 0.06]], 0.012, 8);
+  return p;
+}
+function P14(): THREE.Object3D { // Canhão de Íons (braço D)
+  const m = M(); const p = part('P14');
+  const u = sock(p, 'SOCKET_ARM_R_UPPER'); upperArm(u, m, m.dark, 0.07);
+  const f = sock(p, 'SOCKET_ARM_R_FORE');
+  f.add(mesh(rbox(0.14, 0.2, 0.14, 0.03), m.dark, [0, -0.1, 0]));
+  const gun = node('gun', [0, -0.2, 0.05], f);
+  gun.add(mesh(rbox(0.14, 0.14, 0.34, 0.04), m.steelDark, [0, -0.02, 0.1]));
+  gun.add(mesh(cyl(0.05, 0.06, 0.2, 14), m.steel, [0, -0.02, 0.34], [Math.PI / 2, 0, 0]));
+  gun.add(mesh(tor(0.06, 0.014, 6, 16), m.copper, [0, -0.02, 0.3]));
+  gun.add(mesh(tor(0.06, 0.014, 6, 16), m.copper, [0, -0.02, 0.22]));
+  gun.add(mesh(cyl(0.032, 0.032, 0.03, 12), m.cyan, [0, -0.02, 0.45], [Math.PI / 2, 0, 0], 'muzzleGlow'));
+  gun.add(mesh(rbox(0.04, 0.05, 0.2, 0.01), m.cyan, [0.075, 0.02, 0.1]));
+  hose(f, m.copper, [[-0.07, 0, 0], [-0.1, -0.15, 0.02], [-0.04, -0.22, 0.1]], 0.012, 8);
+  return p;
+}
+function treadsLegs(): THREE.Object3D { // Esteiras LAGARTA
+  const m = M(); const p = part('P19');
+  for (const s of ['L', 'R']) {
+    const sx = s === 'L' ? 1 : -1;
+    const t = sock(p, `SOCKET_LEG_${s}_THIGH`);
+    t.add(mesh(rbox(0.14, 0.26, 0.15, 0.035), m.steelDark, [0, -0.17, 0]));
+    t.add(mesh(rbox(0.145, 0.05, 0.155, 0.012), m.hazard, [0, -0.05, 0]));
+    const sh = sock(p, `SOCKET_LEG_${s}_SHIN`);
+    sh.add(mesh(rbox(0.12, 0.22, 0.14, 0.03), m.dark, [0, -0.13, 0]));
+    sh.add(mesh(rbox(0.02, 0.18, 0.1, 0.006), m.amberGlow, [0.07 * sx, -0.12, 0]));
+    const ft = sock(p, `SOCKET_LEG_${s}_FOOT`);
+    // módulo de esteira: carcaça longa, rodas e correia
+    ft.add(mesh(rbox(0.19, 0.07, 0.46, 0.03), m.steelDark, [0, 0.0, 0.07]));
+    ft.add(mesh(rbox(0.2, 0.075, 0.5, 0.035), m.rubber, [0, -0.04, 0.07]));
+    for (let i = 0; i < 4; i++) ft.add(mesh(cyl(0.04, 0.04, 0.215, 12), m.steel, [0, -0.035, -0.12 + i * 0.13], [0, 0, Math.PI / 2]));
+    for (let i = 0; i < 7; i++) ft.add(mesh(rbox(0.2, 0.012, 0.025, 0.004), m.steelDark, [0, -0.077, -0.12 + i * 0.065]));
+    ft.add(mesh(cyl(0.05, 0.05, 0.22, 12), m.rubber, [0, -0.02, 0.3], [0, 0, Math.PI / 2]));
+    ft.add(mesh(cyl(0.05, 0.05, 0.22, 12), m.rubber, [0, -0.02, -0.17], [0, 0, Math.PI / 2]));
+    ft.add(mesh(rbox(0.12, 0.03, 0.04, 0.01), m.amberGlow, [0, 0.03, 0.27]));
+  }
+  return p;
+}
+function skatesLegs(): THREE.Object3D { // Patins Magnéticos
+  const m = M(); const p = part('P20');
+  for (const s of ['L', 'R']) {
+    const sx = s === 'L' ? 1 : -1;
+    const t = sock(p, `SOCKET_LEG_${s}_THIGH`);
+    t.add(mesh(rbox(0.12, 0.26, 0.13, 0.035), m.body2, [0, -0.17, 0]));
+    t.add(mesh(rbox(0.03, 0.2, 0.03, 0.01), m.cyan, [0.065 * sx, -0.17, 0]));
+    const sh = sock(p, `SOCKET_LEG_${s}_SHIN`);
+    sh.add(mesh(rbox(0.1, 0.24, 0.12, 0.03), m.steelDark, [0, -0.14, 0]));
+    const ft = sock(p, `SOCKET_LEG_${s}_FOOT`);
+    ft.add(mesh(rbox(0.14, 0.07, 0.24, 0.03), m.dark, [0, -0.02, 0.035]));
+    ft.add(mesh(rbox(0.12, 0.03, 0.36, 0.012), m.steel, [0, -0.065, 0.05]));
+    ft.add(mesh(rbox(0.1, 0.012, 0.3, 0.004), m.cyan, [0, -0.082, 0.05]));
+    for (const dz of [-0.07, 0.17]) ft.add(mesh(cyl(0.035, 0.035, 0.15, 10), m.joint, [0, -0.05, dz], [0, 0, Math.PI / 2]));
+    ft.add(mesh(rbox(0.12, 0.03, 0.05, 0.01), m.cyan, [0, 0.0, 0.17]));
+  }
+  return p;
+}
+
 // ---------------- Carcaças ----------------
 function body(id: string, heavy: boolean): THREE.Object3D {
   const m = M(); const p = part(id);
@@ -222,8 +326,8 @@ function P27(): THREE.Object3D {
 }
 
 export const PART_BUILDERS: Record<string, () => THREE.Object3D> = {
-  P01, P02, P03, P06, P07, P08, P11, P12,
-  P17: () => legs('P17', false), P18: () => legs('P18', true),
+  P01, P02, P03, P04, P06, P07, P08, P09, P11, P12, P13, P14,
+  P17: () => legs('P17', false), P18: () => legs('P18', true), P19: treadsLegs, P20: skatesLegs,
   P23: () => body('P23', false), P24: () => body('P24', true), P27,
 };
 

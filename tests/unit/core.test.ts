@@ -169,3 +169,53 @@ describe('tarefas secundárias', () => {
     expect(s.blueprints.filter((b) => b === 'P12').length).toBe(1);
   });
 });
+
+describe('Episódio 2 — Cidade Morta', () => {
+  const ev = (s: any, list: any[]) => list.forEach((e) => questEvent(s, e));
+  const toEp2 = () => {
+    const s = newGame(); s.quests['1-5'] = { state: 'active', stage: 4 } as any;
+    ev(s, [{ type: 'reach', id: 'r_end' }]); // ainda no 1-5: não avança
+    s.quests['1-5'] = { state: 'complete', stage: 99 } as any; s.quests['1-6'] = { state: 'active', stage: 0 } as any;
+    return s;
+  };
+  it('1-6 (saída) libera 2-1 e a tarefa S03 só depois do 2-1', () => {
+    const s = toEp2();
+    ev(s, [{ type: 'reach', id: 'r_end' }]);
+    expect(s.quests['1-6'].state).toBe('complete');
+    expect(s.quests['2-1'].state).toBe('active');
+    expect(s.quests['S03']).toBeUndefined();
+  });
+  it('cadeia completa 2-1 → 2-5 por eventos válidos', () => {
+    const s = toEp2();
+    ev(s, [{ type: 'reach', id: 'r_end' },
+      { type: 'reach', id: 'r_block' }, { type: 'defeat', tag: 'guard_q' }, { type: 'interact', id: 'term_transit' }, { type: 'collect', itemId: 'P04' }, { type: 'equip', itemId: 'P04' }]);
+    expect(s.quests['2-1'].state).toBe('complete');
+    expect(s.quests['2-2'].state).toBe('active'); expect(s.quests['S03'].state).toBe('active');
+    ev(s, [{ type: 'reach', id: 'r_station' }, { type: 'interact', id: 'brk_a' }, { type: 'interact', id: 'brk_a' }, { type: 'interact', id: 'brk_b' }]);
+    expect(s.quests['2-2'].stage).toBe(1); // 2 disjuntores distintos: ainda faltam
+    ev(s, [{ type: 'interact', id: 'brk_c' }, { type: 'interact', id: 'train_ctrl' }, { type: 'reach', id: 'r_tunnel' }]);
+    expect(s.quests['2-3'].state).toBe('active');
+    ev(s, [{ type: 'reach', id: 'r_roof1' }, { type: 'reach', id: 'r_roof_top' }, { type: 'interact', id: 'track_module' }, { type: 'collect', itemId: 'P09' }, { type: 'reach', id: 'r_roof_exit' }]);
+    expect(s.quests['2-4'].state).toBe('active');
+    ev(s, [{ type: 'reach', id: 'r_archive' }, { type: 'interact', id: 'archive_term' }, { type: 'interact', id: 'rec_shelters' }]);
+    expect(s.quests['2-4'].stage).toBe(2); // ouvir o registro antes do upload não vale
+    ev(s, [{ type: 'reach', id: 'upload_done' }, { type: 'interact', id: 'rec_shelters' }]);
+    expect(s.quests['2-5'].state).toBe('active');
+    ev(s, [{ type: 'reach', id: 'r_arena25' }, { type: 'boss', id: 'B02' }, { type: 'collect', itemId: 'P19' }, { type: 'equip', itemId: 'P19' }, { type: 'reach', id: 'r_swamp' }]);
+    expect(s.quests['2-5'].state).toBe('complete');
+  });
+  it('S03: três transmissores distintos e depois a antena velha', () => {
+    const s = toEp2();
+    ev(s, [{ type: 'reach', id: 'r_end' }, { type: 'reach', id: 'r_block' }, { type: 'defeat', tag: 'guard_q' }, { type: 'interact', id: 'term_transit' }, { type: 'collect', itemId: 'P04' }, { type: 'equip', itemId: 'P04' }]);
+    ev(s, [{ type: 'interact', id: 'old_antenna' }, { type: 'interact', id: 'sig_1' }, { type: 'interact', id: 'sig_1' }, { type: 'interact', id: 'sig_2' }]);
+    expect(s.quests['S03'].stage).toBe(0);
+    ev(s, [{ type: 'interact', id: 'sig_3' }, { type: 'interact', id: 'old_antenna' }]);
+    expect(s.quests['S03'].state).toBe('complete');
+  });
+  it('conteúdo do Episódio 2 é coerente (peças, missões, ability)', () => {
+    for (const id of ['P04', 'P09', 'P13', 'P14', 'P19', 'P20']) expect(ITEMS[id], id).toBeDefined();
+    expect(ITEMS['P04'].abilities).toContain('echo'); expect(ITEMS['P09'].abilities).toContain('arc');
+    expect(QUESTS.filter((q) => q.id.startsWith('2-')).length).toBe(5);
+    for (const q of QUESTS) for (const u of q.unlocks) expect(QUESTS.some((x) => x.id === u), u).toBe(true);
+  });
+});

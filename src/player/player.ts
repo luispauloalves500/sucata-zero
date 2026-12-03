@@ -144,6 +144,7 @@ export class Player {
 
     // habilidade de módulo
     if (!disabledInput && input.consume('ability') && !this.busy) this.ctx.events.emit('MODULE_ACTIVATED', { ability: 'request' });
+    if (!disabledInput && input.consume('module') && !this.busy) this.ctx.events.emit('MODULE_ACTIVATED', { ability: 'echo' });
 
     // ---- estados ----
     let speed = 0;
@@ -168,7 +169,8 @@ export class Player {
       default: {
         const max = (this.sprinting ? SPRINT : WALK) * stats.speedMul * (this.blockHeld ? 0.35 : 1) * (this.state === 'land' ? 0.5 : 1);
         const target = want.clone().multiplyScalar(max * mag);
-        const accel = this.grounded ? (mag > 0.01 ? 22 : 26) : 8;
+        const slide = stats.abilities.has('slide'), tread = stats.abilities.has('tread');
+        const accel = this.grounded ? (slide ? (mag > 0.01 ? 13 : 5) : tread ? (mag > 0.01 ? 18 : 40) : (mag > 0.01 ? 22 : 26)) : 8;
         horiz.x = damp(horiz.x, target.x, accel / Math.max(1, max) * 2.2, dt);
         horiz.z = damp(horiz.z, target.z, accel / Math.max(1, max) * 2.2, dt);
         if (mag > 0.01) {
@@ -264,11 +266,11 @@ export class Player {
     this.startAttack(def);
   }
   private startAttack(def: AttackDef) {
-    this.attack = def; this.victims.clear(); this.plateChecked = false;
+    this.attack = def; this.victims.clear(); this.plateChecked = false; this.rangedFired = false; this.tickT = 0;
     this.setState('attack');
     // assistência de mira: vira para o alvo mais próximo à frente (MIRA aumenta)
     const assist = this.ctx.stats.abilities.has('aimAssist') ? 1.08 : 1;
-    const t = this.lockTarget ?? this.softTarget(3.4 * assist, 1.3 * assist);
+    const t = this.lockTarget ?? (def.ranged ? this.softTarget(12, 0.45) : this.softTarget(3.4 * assist, 1.3 * assist));
     if (t) this.heading = Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     else { const mv = this.ctx.input.move; if (Math.abs(mv.x) + Math.abs(mv.y) > 0.2) { const f = this.ctx.cam.forward(this.tmp), r = this.ctx.cam.right(this.tmp2); const w = f.multiplyScalar(mv.y).add(r.multiplyScalar(mv.x)); this.heading = Math.atan2(w.x, w.z); } }
     const total = def.startup + def.active + def.recovery;
@@ -297,8 +299,50 @@ export class Player {
     // avanço (lunge) durante a preparação e parte ativa
     if (this.stateT < a.startup + a.active * 0.5) { const f = this.forward(this.tmp); const k = a.lunge / (a.startup + a.active * 0.5); horiz.set(f.x * k, 0, f.z * k); if (this.lockTarget || this.softTarget(1.0, 1.2)) horiz.multiplyScalar(0.35); }
     else horiz.multiplyScalar(Math.exp(-14 * dt));
-    if (this.stateT >= a.startup && this.stateT <= a.startup + a.active) this.resolveHits(a);
+    if (this.stateT >= a.startup && this.stateT <= a.startup + a.active) {
+      if (a.ranged) { if (!this.rangedFired) { this.rangedFired = true; this.fireRanged(a); } }
+      else {
+        // serra: a mesma vítima volta a ser cortada a cada `tick`
+        if (a.tick) { this.tickT -= dt; if (this.tickT <= 0) { this.tickT = a.tick; this.victims.clear(); if (Math.random() < 0.6) this.ctx.audio.play('hit', 0.35); } }
+        this.resolveHits(a);
+      }
+    }
     if (this.stateT >= total) { this.attack = null; this.comboT = 0.35; this.setState('idle'); this.robot.release(0.16); }
+  }
+
+  private rangedFired = false; private tickT = 0;
+  /** Canhão de Íons: raio em linha reta; o golpe pesado perfura todos os alvos da linha */
+  private fireRanged(a: AttackDef) {
+    const R = a.ranged!;
+    const f = this.forward(new THREE.Vector3());
+    const from = new THREE.Vector3(this.pos.x + f.x * 0.5, this.pos.y + 1.0, this.pos.z + f.z * 0.5);
+    const st = this.ctx.stats;
+    const wall = this.ctx.physics.rayStatic(from.x, from.y, from.z, f.x, 0, f.z, R.range);
+    const maxD = wall === null ? R.range : wall;
+    const hits: { h: Hurtable; d: number }[] = [];
+    for (const h of this.ctx.targets()) {
+      if (!h.alive) continue;
+      const dx = h.pos.x - from.x, dz = h.pos.z - from.z;
+      const along = dx * f.x + dz * f.z;
+      if (along < 0 || along > maxD + h.radius) continue;
+      const lat = Math.abs(dx * f.z - dz * f.x);
+      if (lat > h.radius + R.width) continue;
+      hits.push({ h, d: along });
+    }
+    hits.sort((x, y) => x.d - y.d);
+    let end = maxD, n = 0;
+    for (const { h, d } of hits) {
+      if (n >= a.maxVictims) break;
+      const dmg = computeDamage({ attackPower: st.attack, hitMul: a.dmgMul, defense: 0, critChance: st.crit, critMul: 1.35 });
+      h.receiveHit({ amount: dmg.amount, crit: dmg.crit, stagger: a.stagger + st.stagger, dir: f.clone(), heavy: a.dmgMul >= 1.6, from: this.pos.clone(), attackId: a.id });
+      n++;
+      if (!R.pierce) { end = d; break; }
+    }
+    const to = from.clone().addScaledVector(f, end);
+    this.ctx.fx.bolt(from, to, R.pierce ? 0xa86bff : 0x7ff6ff);
+    this.ctx.fx.burst('electric', to, R.pierce ? 14 : 8);
+    this.ctx.audio.play(R.pierce ? 'zap' : 'crit', 0.7);
+    if (n) { this.ctx.hitstop(0.04); this.ctx.shake(a.shake); }
   }
   hitCenter(a: AttackDef, out: THREE.Vector3) { const f = this.forward(this.tmp2); return out.set(this.pos.x + f.x * a.reach, this.pos.y + 0.95, this.pos.z + f.z * a.reach); }
   private resolveHits(a: AttackDef) {
@@ -368,9 +412,10 @@ export class Player {
     this.ctx.fx.burst('hit', this.center(), 10);
     if (this.hp <= 0) { this.die(); return true; }
     const away = new THREE.Vector3(this.pos.x - h.from.x, 0, this.pos.z - h.from.z).normalize();
+    const kb = this.ctx.stats.abilities.has('tread') ? 0.45 : 1;
     this.attack = null;
-    if (this.stab <= 0) { this.stab = 60; this.setState('stagger'); this.robot.play('hit', { fade: 0.04, restart: true, speed: 0.4 }); this.vel.x = away.x * 6; this.vel.z = away.z * 6; }
-    else if (this.state !== 'pull') { this.setState('hit'); this.robot.play('hit', { fade: 0.04, restart: true }); this.vel.x = away.x * 3.5; this.vel.z = away.z * 3.5; }
+    if (this.stab <= 0) { this.stab = 60; this.setState('stagger'); this.robot.play('hit', { fade: 0.04, restart: true, speed: 0.4 }); this.vel.x = away.x * 6 * kb; this.vel.z = away.z * 6 * kb; }
+    else if (this.state !== 'pull') { this.setState('hit'); this.robot.play('hit', { fade: 0.04, restart: true }); this.vel.x = away.x * 3.5 * kb; this.vel.z = away.z * 3.5 * kb; }
     return true;
   }
   parried: string | null = null;

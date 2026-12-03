@@ -15,7 +15,7 @@ let uid = 0;
 export class Enemy implements Hurtable {
   id: string; name: string; alive = true; pos: THREE.Vector3; radius: number; height: number; lockable = true;
   root: THREE.Object3D; anim: Animator;
-  hp: number; stab: number; heading = 0;
+  hp: number; hpMax = 1; stab: number; heading = 0;
   state: EState = 'idle'; t = 0;
   private home: THREE.Vector3; private patrolIdx = 0;
   private path: [number, number][] | null = null; private pathT = 0; private lastSeen = new THREE.Vector3();
@@ -24,7 +24,7 @@ export class Enemy implements Hurtable {
   private hover = 0; private groundY = 0; private groundT = 0;
   private flash = 0; private emissive: THREE.MeshStandardMaterial[] = [];
   deadT = 0; removed = false;
-  stolen = 0;
+  stolen = 0; callT = -1;
   lastHitT = -10;
   awareness = 0;
   private strafeDir = Math.random() < 0.5 ? 1 : -1; private strafeT = 0;
@@ -42,7 +42,7 @@ export class Enemy implements Hurtable {
     this.root = inst.root; this.anim = new Animator(this.root, inst.clips);
     this.pos = new THREE.Vector3(spawn.x, spawn.y ?? 0, spawn.z);
     this.home = this.pos.clone();
-    this.hp = def.hp; this.stab = def.stability;
+    this.hp = spawn.hp ?? def.hp; this.hpMax = this.hp; this.stab = def.stability;
     this.heading = Math.random() * Math.PI * 2;
     this.root.position.copy(this.pos); this.prevPos.copy(this.pos); this.prevHeading = this.heading;
     // materiais próprios para piscar ao levar dano
@@ -58,7 +58,7 @@ export class Enemy implements Hurtable {
     if (spawn.patrol) this.anim.play('walk', { loop: true });
   }
   lockPoint(out: THREE.Vector3) { return out.set(this.pos.x, this.pos.y + this.height * 0.6 + this.hover, this.pos.z); }
-  hpFrac() { return clamp(this.hp / this.def.hp, 0, 1); }
+  hpFrac() { return clamp(this.hp / this.hpMax, 0, 1); }
   stabFrac() { return clamp(this.stab / this.def.stability, 0, 1); }
   private setState(s: EState) { this.state = s; this.t = 0; }
   private fwd(out = new THREE.Vector3()) { return out.set(Math.sin(this.heading), 0, Math.cos(this.heading)); }
@@ -70,13 +70,16 @@ export class Enemy implements Hurtable {
     // flanco/traseira exposta do Carregador
     let weak = false;
     if (d.weakBack) { const f = this.fwd(); if (f.dot(h.dir) > 0.35) { amount *= 1.6; weak = true; } }
+    let guarded = false;
+    if (d.frontGuard && this.state !== 'stagger' && this.state !== 'dead') { const f = this.fwd(); if (f.dot(h.dir) < -0.3) { amount *= d.frontGuard; guarded = true; } }
     if (this.state === 'stagger') amount *= 1.25;
     amount = Math.max(1, Math.round(amount));
     this.hp -= amount;
     this.lastHitT = this.ctx.time;
     this.flash = 1;
     this.awareness = 1;
-    this.ctx.damageNumber(this.lockPoint(new THREE.Vector3()), amount, h.crit || weak, weak ? '#ffe14a' : undefined);
+    this.ctx.damageNumber(this.lockPoint(new THREE.Vector3()), amount, h.crit || weak, weak ? '#ffe14a' : guarded ? '#9fb4c8' : undefined);
+    if (guarded) { this.ctx.audio.play('block', 0.5); this.ctx.fx.burst('sparks', this.lockPoint(new THREE.Vector3()), 6, h.dir); }
     this.ctx.audio.play(h.heavy ? 'hitHeavy' : 'hit'); if (h.crit) this.ctx.audio.play('crit');
     this.ctx.fx.burst(h.heavy ? 'heavy' : 'hit', this.lockPoint(new THREE.Vector3()), h.heavy ? 22 : 12, h.dir);
     this.ctx.events.emit('DAMAGE_APPLIED', { target: this.id, amount, crit: h.crit, blocked: false });
@@ -118,13 +121,16 @@ export class Enemy implements Hurtable {
   }
 
   /** move respeitando a grade de navegação (desliza por eixo) */
+  /** dentro do retângulo livre do inimigo (telhado)? */
+  private inBounds(x: number, z: number, m = 0) { const b = this.spawn.bounds; return !!b && x > b[0] + m && x < b[2] - m && z > b[1] + m && z < b[3] - m; }
   private tryMove(dx: number, dz: number) {
     const nav = this.ctx.level.nav;
-    if (this.def.flying) { this.pos.x += dx; this.pos.z += dz; if (!nav.walkable(this.pos.x, this.pos.z)) { this.pos.x -= dx; this.pos.z -= dz; } return true; }
+    const ok = (x: number, z: number) => nav.walkable(x, z) || this.inBounds(x, z);
+    if (this.def.flying) { this.pos.x += dx; this.pos.z += dz; if (!nav.walkable(this.pos.x, this.pos.z) && !this.inBounds(this.pos.x, this.pos.z)) { this.pos.x -= dx; this.pos.z -= dz; } return true; }
     const nx = this.pos.x + dx, nz = this.pos.z + dz;
-    if (nav.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; return true; }
-    if (nav.walkable(nx, this.pos.z)) { this.pos.x = nx; return false; }
-    if (nav.walkable(this.pos.x, nz)) { this.pos.z = nz; return false; }
+    if (ok(nx, nz)) { this.pos.x = nx; this.pos.z = nz; return true; }
+    if (ok(nx, this.pos.z)) { this.pos.x = nx; return false; }
+    if (ok(this.pos.x, nz)) { this.pos.z = nz; return false; }
     return false;
   }
   private moveToward(tx: number, tz: number, speed: number, dt: number, face = true) {
@@ -137,7 +143,7 @@ export class Enemy implements Hurtable {
   }
   private followPath(tx: number, tz: number, speed: number, dt: number) {
     const nav = this.ctx.level.nav;
-    if (this.def.flying || nav.clearLine(this.pos.x, this.pos.z, tx, tz)) { this.path = null; return this.moveToward(tx, tz, speed, dt); }
+    if (this.def.flying || nav.clearLine(this.pos.x, this.pos.z, tx, tz) || (this.inBounds(this.pos.x, this.pos.z) && this.inBounds(tx, tz))) { this.path = null; return this.moveToward(tx, tz, speed, dt); }
     this.pathT -= dt;
     if (!this.path || this.pathT <= 0) { this.path = nav.findPath(this.pos.x, this.pos.z, tx, tz, 2500); this.pathT = 0.6 + Math.random() * 0.3; }
     if (!this.path || !this.path.length) return this.moveToward(tx, tz, speed * 0.5, dt);
@@ -216,7 +222,7 @@ export class Enemy implements Hurtable {
       }
       case 'alert':
         this.heading = dampAngle(this.heading, Math.atan2(dx, dz), 6, dt);
-        if (this.t > 0.55) { this.setState('chase'); this.anim.play(this.anim.has('run') ? 'run' : 'walk', { loop: true, fade: 0.2 }); this.callFriends(); }
+        if (this.t > 0.55) { this.setState('chase'); this.anim.play(this.anim.has('run') ? 'run' : 'walk', { loop: true, fade: 0.2 }); this.callFriends(); if (def.calls && !this.spawn.noCall && this.callT < 0) this.callT = 3; }
         break;
       case 'return': {
         const d = this.followPath(this.home.x, this.home.z, def.walkSpeed, dt);
@@ -261,6 +267,8 @@ export class Enemy implements Hurtable {
       case 'hit': if (this.t > 0.35) { this.setState('chase'); this.anim.play('walk', { loop: true, fade: 0.2 }); } break;
       case 'stagger': if (this.t > this.staggerDur) { this.setState('chase'); this.anim.play('walk', { loop: true, fade: 0.2 }); } break;
     }
+    // Drone Vigia: sirene — após 3 s alerta, chama até 2 drones (telegráfico: sirene + aviso)
+    if (this.callT > 0 && this.state !== 'stagger') { this.callT -= dt; if (this.callT <= 0) { this.callT = -2; this.ctx.audio.play('alert', 0.9); this.ctx.events.emit('CALL_REINFORCEMENTS', { id: this.id, x: this.pos.x, z: this.pos.z, y: this.pos.y }); } }
     // parry do jogador abre o inimigo
     if (p.parried && p.parried === this.id) { p.parried = null; this.stagger(1.8); }
     // separação

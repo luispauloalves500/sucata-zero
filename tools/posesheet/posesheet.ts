@@ -52,7 +52,7 @@ rows.forEach((id, ri) => {
   const lab = document.createElement('div'); lab.className = 'row'; lab.textContent = id.toUpperCase(); lab.style.left = '8px'; lab.style.top = `${ri * CH + CH / 2 - 8}px`; grid.appendChild(lab);
   cells.forEach((cell, ci) => {
     let root: THREE.Object3D; let clips: THREE.AnimationClip[];
-    if (id === 'z01') { const rb = new Robot(assets); rb.setLoadout({ head: 'P02', armL: 'P06', armR: 'P11', legs: 'P17', body: 'P23', core: 'P27' }); rb.mixer.stopAllAction(); root = rb.root; clips = assets.get('z01').clips; }
+    if (id === 'z01') { const rb = new Robot(assets); rb.setLoadout({ head: 'P02', armL: 'P06', armR: 'P11', legs: 'P17', body: 'P23', core: 'P27', ...Object.fromEntries((q.get('lo') ?? '').split(',').filter(Boolean).map((x) => x.split(':'))) }); rb.mixer.stopAllAction(); root = rb.root; clips = assets.get('z01').clips; }
     else { const inst = assets.instance(id); root = inst.root; clips = inst.clips; }
     const c = clips.find((x) => x.name === cell.clip);
     const L = document.createElement('div'); L.className = 'lab'; L.style.left = `${110 + ci * CW + 6}px`; L.style.top = `${ri * CH + 4}px`;

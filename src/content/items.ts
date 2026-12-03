@@ -3,7 +3,7 @@ export type Slot = 'head' | 'armL' | 'armR' | 'legs' | 'body' | 'core';
 export const SLOTS: Slot[] = ['head', 'armL', 'armR', 'legs', 'body', 'core'];
 export const SLOT_LABEL: Record<Slot, string> = { head: 'Cabeça', armL: 'Braço E', armR: 'Braço D', legs: 'Locomoção', body: 'Carcaça', core: 'Núcleo' };
 
-export type Ability = 'winch' | 'heavyImpact' | 'aimAssist' | 'revealCaches' | 'scrapSense' | 'highJump' | 'strongBlock' | 'energyRegen';
+export type Ability = 'winch' | 'heavyImpact' | 'aimAssist' | 'revealCaches' | 'scrapSense' | 'highJump' | 'strongBlock' | 'energyRegen' | 'echo' | 'arc' | 'slide' | 'tread';
 
 export interface ItemDef {
   id: string;
@@ -16,7 +16,7 @@ export interface ItemDef {
   stats: { attack?: number; defense?: number; hp?: number; en?: number; stagger?: number; crit?: number; jump?: number; speed?: number; enRegen?: number; dodgeCost?: number; blockReduce?: number };
   abilities: Ability[];
   /** conjunto de golpes do braço direito */
-  moveset?: 'rivet' | 'hammer';
+  moveset?: 'rivet' | 'hammer' | 'saw' | 'ion';
   craft?: { scrap: number; alloy?: number; cells?: number };
   origin: string;
 }
@@ -35,6 +35,13 @@ export const ITEMS: Record<string, ItemDef> = {
   P23: { id: 'P23', name: 'Carcaça de Zinco', slot: 'body', tier: 1, weight: 12, essential: true, desc: 'Carcaça leve. Integridade +15.', stats: { hp: 15, defense: 3 }, abilities: [], origin: 'inicial' },
   P24: { id: 'P24', name: 'Blindagem de Trilho', slot: 'body', tier: 1, weight: 26, essential: false, desc: 'Trilhos rebitados. Defesa +20, mais peso.', stats: { hp: 10, defense: 20 }, abilities: [], craft: { scrap: 220, alloy: 2 }, origin: 'fabricação / segredo' },
   P27: { id: 'P27', name: 'Núcleo Faísca', slot: 'core', tier: 1, weight: 6, essential: true, desc: 'Regeneração de energia +15%.', stats: { enRegen: 0.15, en: 0 }, abilities: ['energyRegen'], origin: 'inicial' },
+  // ---- Episódio 2 — Cidade Morta ----
+  P04: { id: 'P04', name: 'Radar ECHO', slot: 'head', tier: 2, weight: 8, essential: false, desc: 'Antena de varredura. [F] revela sinais ocultos, caixas e inimigos por 8 s.', stats: { defense: 2, crit: 0.02 }, abilities: ['echo', 'revealCaches'], origin: 'Cidade Morta — terminal de trânsito (2-1)' },
+  P09: { id: 'P09', name: 'Bobina de Arco', slot: 'armL', tier: 2, weight: 13, essential: false, desc: 'Capacitor de rua. [R] solta uma descarga elétrica em área que atordoa quem estiver perto.', stats: { attack: 5, blockReduce: 0.5, defense: 2 }, abilities: ['arc'], origin: 'Cidade Morta — telhados de vigia (2-3)' },
+  P13: { id: 'P13', name: 'Serra Circular', slot: 'armR', tier: 2, weight: 20, essential: false, desc: 'Lâmina giratória. Golpes que cortam várias vezes seguidas — ótima contra blindagem fina. Golpe pesado: corte longo.', stats: { attack: 15, stagger: 6 }, abilities: ['heavyImpact'], moveset: 'saw', craft: { scrap: 320, alloy: 3 }, origin: 'Cidade Morta — arquivo da cidade (2-4)' },
+  P14: { id: 'P14', name: 'Canhão de Íons', slot: 'armR', tier: 2, weight: 18, essential: false, desc: 'Dispara um raio elétrico à distância (alcance 16 m). Golpe pesado: disparo carregado que perfura.', stats: { attack: 10, stagger: 4 }, abilities: [], moveset: 'ion', craft: { scrap: 340, alloy: 3, cells: 2 }, origin: 'Torreta Urbana (garantido)' },
+  P19: { id: 'P19', name: 'Esteiras LAGARTA', slot: 'legs', tier: 2, weight: 22, essential: true, desc: 'Esteiras de tração. Atrito alto: não escorrega em trilhos magnéticos e resiste a empurrões. Chave de acesso ao Pântano.', stats: { defense: 6, speed: -0.06 }, abilities: ['tread'], origin: 'SENTINELA VIÁRIO (garantido)' },
+  P20: { id: 'P20', name: 'Patins Magnéticos', slot: 'legs', tier: 2, weight: 12, essential: false, desc: 'Deslize controlado: +14% de velocidade e muito mais rápido sobre trilhos magnéticos, ao custo de aderência.', stats: { speed: 0.14 }, abilities: ['slide'], origin: 'segredo: passagem de metrô' },
 };
 
 export const BASE_CAPACITY = 100;

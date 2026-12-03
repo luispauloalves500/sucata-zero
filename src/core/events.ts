@@ -17,6 +17,7 @@ export interface GameEvents {
   LEVEL_UP: { level: number };
   TOAST: { text: string; kind?: 'info' | 'loot' | 'warn' | 'quest' };
   SAY: { who: string; text: string; dur?: number };
+  CALL_REINFORCEMENTS: { id: string; x: number; y: number; z: number };
 }
 type Handler<T> = (p: T) => void;
 export class EventBus {

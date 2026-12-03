@@ -56,6 +56,7 @@ export class Boss implements Hurtable {
     P.world.createCollider(P.R.ColliderDesc.cylinder(2.4, 1.7), this.body);
   }
   body: import('@dimforge/rapier3d-compat').RigidBody | null = null;
+  extraTargets(): Hurtable[] { return []; }
   dispose() { if (this.body) { this.ctx.physics.world.removeRigidBody(this.body); this.body = null; } this.ctx.scene.remove(this.root); }
   lockPoint(out: THREE.Vector3) { return out.set(this.pos.x, 2.6, this.pos.z); }
   hpFrac() { return clamp(this.hp / this.maxHp, 0, 1); }

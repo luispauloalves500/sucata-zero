@@ -10,6 +10,7 @@ export interface HudFrame {
   boss: { name: string; frac: number; phase: number; exposed: boolean } | null;
   prompt: { key: string; label: string } | null;
   ability: { name: string; cd: number; ready: boolean } | null;
+  echo?: { name: string; cd: number; ready: boolean; active: boolean } | null;
   hurt: number; lowHp: boolean; fps?: string; touch: boolean;
 }
 const $ = <T extends HTMLElement>(root: ParentNode, s: string) => root.querySelector(s) as T;
@@ -47,6 +48,7 @@ export class Hud {
       <div class="hud-boss"><div class="nm"></div><div class="bb"><i class="lag"></i><i class="fill"></i><s style="left:70%"></s><s style="left:35%"></s></div><div class="ph"></div></div>
       <div class="hud-prompt"><kbd></kbd><span></span></div>
       <div class="hud-ability"><div class="ic">⚙</div><div class="cd"></div><span></span></div>
+      <div class="hud-ability hud-echo"><div class="ic">◉</div><div class="cd"></div><span></span></div>
       <div class="hud-bars"></div>
       <div class="hud-dmg"></div>
       <div class="hud-toasts"></div>
@@ -54,7 +56,7 @@ export class Hud {
       <div class="hud-banner"><div class="a"></div><div class="b"></div></div>
       <div class="hud-fps"></div>`;
     parent.appendChild(this.root);
-    for (const k of ['hud-tl', 'hud-obj', 'hud-way', 'hud-lock', 'hud-boss', 'hud-prompt', 'hud-ability', 'hud-bars', 'hud-banner', 'hud-fps', 'hud-vignette']) this.el[k] = $(this.root, '.' + k);
+    for (const k of ['hud-tl', 'hud-obj', 'hud-way', 'hud-lock', 'hud-boss', 'hud-prompt', 'hud-ability', 'hud-echo', 'hud-bars', 'hud-banner', 'hud-fps', 'hud-vignette']) this.el[k] = $(this.root, '.' + k);
     this.dmgLayer = $(this.root, '.hud-dmg'); this.toastBox = $(this.root, '.hud-toasts'); this.sayBox = $(this.root, '.hud-say');
   }
   private set(key: string, el: HTMLElement, prop: 'text' | 'width' | 'display' | 'transform' | 'cls' | 'opacity' | 'left' | 'top', v: string) {
@@ -153,6 +155,9 @@ export class Hud {
     const ab = this.el['hud-ability'];
     this.set('ad', ab, 'display', f.ability && !f.touch ? '' : 'none');
     if (f.ability) { this.set('an', $(ab, 'span'), 'text', `[R] ${f.ability.name}`); this.set('acd', $(ab, '.cd'), 'transform', `scaleY(${f.ability.cd.toFixed(2)})`); this.set('ac', ab, 'cls', 'hud-ability' + (f.ability.ready ? ' ready' : '')); }
+    const ec = this.el['hud-echo'];
+    this.set('ed', ec, 'display', f.echo && !f.touch ? '' : 'none');
+    if (f.echo) { this.set('en2', $(ec, 'span'), 'text', `[F] ${f.echo.name}`); this.set('ecd', $(ec, '.cd'), 'transform', `scaleY(${f.echo.cd.toFixed(2)})`); this.set('ec', ec, 'cls', 'hud-ability hud-echo' + (f.echo.ready ? ' ready' : '') + (f.echo.active ? ' active' : '')); }
     this.set('fps', this.el['hud-fps'], 'text', f.fps ?? '');
     // legendas
     this.sayT -= dt;

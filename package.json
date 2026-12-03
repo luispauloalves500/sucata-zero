@@ -11,7 +11,7 @@
     "preview": "vite preview --port 4173",
     "test": "vitest run",
     "test:movimento": "node tests/browser/movement.mjs",
-    "e2e": "node tests/browser/e2e.mjs"
+    "e2e": "node tests/browser/e2e.mjs && node tests/browser/e2e2.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

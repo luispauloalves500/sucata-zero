@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-11-30T19:07:58.116Z",
+  "generated": "2026-12-03T11:57:10.792Z",
   "assets": [
     {
       "id": "z01",
@@ -46,11 +46,11 @@
     {
       "id": "parts",
       "url": "assets/modules/parts-w01.glb",
-      "bytes": 842528,
-      "triangles": 37604,
-      "meshes": 193,
+      "bytes": 1369192,
+      "triangles": 59762,
+      "meshes": 322,
       "clips": [],
-      "heightMeters": 1.01,
+      "heightMeters": 1.06,
       "facingAxis": "+Z",
       "license": "original (gerado por script, CC0 do projeto)"
     },
@@ -182,6 +182,142 @@
         "death"
       ],
       "heightMeters": 6.49,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e06",
+      "url": "assets/robots/enemies/e06-guarda.glb",
+      "bytes": 350468,
+      "triangles": 9084,
+      "meshes": 53,
+      "clips": [
+        "idle",
+        "walk",
+        "alert",
+        "windup",
+        "attack",
+        "advance",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 2.13,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e07",
+      "url": "assets/robots/enemies/e07-vigia.glb",
+      "bytes": 166684,
+      "triangles": 5628,
+      "meshes": 28,
+      "clips": [
+        "idle",
+        "walk",
+        "alert",
+        "windup",
+        "attack",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 0.57,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e08",
+      "url": "assets/robots/enemies/e08-moto.glb",
+      "bytes": 327664,
+      "triangles": 9196,
+      "meshes": 41,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "alert",
+        "windup",
+        "charge",
+        "windup_s",
+        "swipe",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 1.59,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e09",
+      "url": "assets/robots/enemies/e09-torreta.glb",
+      "bytes": 113908,
+      "triangles": 3520,
+      "meshes": 19,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "alert",
+        "windup",
+        "attack",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 2.07,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "e10",
+      "url": "assets/robots/enemies/e10-perseguidor.glb",
+      "bytes": 327356,
+      "triangles": 6744,
+      "meshes": 36,
+      "clips": [
+        "idle",
+        "walk",
+        "run",
+        "alert",
+        "windup",
+        "leap",
+        "windup_c",
+        "claw",
+        "recover",
+        "hit",
+        "stagger",
+        "death"
+      ],
+      "heightMeters": 1.68,
+      "facingAxis": "+Z",
+      "license": "original (gerado por script, CC0 do projeto)"
+    },
+    {
+      "id": "b02",
+      "url": "assets/robots/bosses/b02-sentinela.glb",
+      "bytes": 526100,
+      "triangles": 16016,
+      "meshes": 73,
+      "clips": [
+        "idle",
+        "walk",
+        "intro",
+        "bash_w",
+        "bash",
+        "charge_w",
+        "charge",
+        "volley_w",
+        "volley",
+        "siren_w",
+        "siren",
+        "stunned",
+        "death"
+      ],
+      "heightMeters": 5.15,
       "facingAxis": "+Z",
       "license": "original (gerado por script, CC0 do projeto)"
     },
